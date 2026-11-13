@@ -8,6 +8,7 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.net.ConnectException
@@ -71,6 +72,16 @@ internal fun Throwable.isNetworkFailure(): Boolean =
 internal fun Throwable.isPermissionDenied(): Boolean =
   generateSequence(this) { it.cause }.take(MAX_CAUSES).any { error ->
     error is FirebaseFirestoreException && error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+  }
+
+/**
+ * L'usuari d'Auth ja no existeix (esborrat o inhabilitat des d'un altre dispositiu) o Firestore diu que la sessió no val.
+ * Es mira tota la cadena de causes, com a [isNetworkFailure].
+ */
+internal fun Throwable.isGone(): Boolean =
+  generateSequence(this) { it.cause }.take(MAX_CAUSES).any { error ->
+    error is FirebaseAuthInvalidUserException ||
+      (error is FirebaseFirestoreException && error.code == FirebaseFirestoreException.Code.UNAUTHENTICATED)
   }
 
 // Una cadena de causes pot ser circular

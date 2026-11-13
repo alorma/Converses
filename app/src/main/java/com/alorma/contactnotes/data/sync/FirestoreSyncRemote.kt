@@ -167,8 +167,7 @@ class FirestoreSyncRemote(
       throw e
     } catch (e: Exception) {
       when {
-        e.isNetworkFailure() -> JoinResult.Offline
-        // Les regles no deixen passar de les places del pla
+        e.isNetworkFailure() -> JoinResult.Offline // Les regles no deixen passar de les places del pla
         e.isPermissionDenied() -> JoinResult.Full
         else -> {
           tracker.trackError(e, ErrorSites.SYNC_ACCOUNT)
@@ -244,10 +243,55 @@ class FirestoreSyncRemote(
     update(account, fields.first().first, fields.first().second, *args)
   }
 
-  // La tasca B de la fase 6 implementa `clearDevices` i `deleteAllRecords`
-  override suspend fun clearDevices(uid: String): RemoteResult<Unit> = RemoteResult.Failed
+  override suspend fun clearDevices(uid: String): RemoteResult<Unit> =
+    guarded {
+      val account = accountOf(uid)
+      // Un `update` sobre un document que no hi és falla; aquí buidar-ne els dispositius ja està fet
+      firebase.firestore
+        .runTransaction { transaction ->
+          if (transaction.get(account).exists()) {
+            transaction.update(account, FIELD_DEVICES, emptyMap<String, Any>())
+          }
+        }.awaitTask()
+      Unit
+    }
 
-  override suspend fun deleteAllRecords(uid: String): RemoteResult<Unit> = RemoteResult.Failed
+  override suspend fun deleteAllRecords(uid: String): RemoteResult<Unit> {
+    val collection = recordsOf(uid)
+    while (true) {
+      // Del servidor: la memòria cau no sap què queda. Sempre es torna a llegir la primera pàgina, perquè la
+      // anterior ja s'ha esborrat
+      val page =
+        guarded {
+          collection
+            .limit(DELETE_BATCH_SIZE)
+            .get(Source.SERVER)
+            .awaitTask()
+            .documents
+            .map { it.reference }
+        }
+      val references =
+        when (page) {
+          is RemoteResult.Ok -> page.value
+          RemoteResult.Offline -> return RemoteResult.Offline
+          RemoteResult.Denied -> return RemoteResult.Denied
+          RemoteResult.Gone -> return RemoteResult.Gone
+          RemoteResult.Failed -> return RemoteResult.Failed
+        }
+      if (references.isEmpty()) return RemoteResult.Ok(Unit)
+      // Com a `push`: sense xarxa el lot es queda a la cua de Firestore i no es confirma mai
+      val result =
+        withTimeoutOrNull(PUSH_TIMEOUT_MILLIS) {
+          guarded {
+            val batch = withContext(Dispatchers.IO) { firebase.firestore.batch() }
+            references.forEach { batch.delete(it) }
+            batch.commit().awaitTask()
+            Unit
+          }
+        } ?: return RemoteResult.Offline
+      if (result !is RemoteResult.Ok) return result
+    }
+  }
 
   private suspend fun accountOf(uid: String): DocumentReference =
     withContext(Dispatchers.IO) { firebase.firestore.collection(COLLECTION_USERS).document(uid) }
@@ -289,6 +333,8 @@ class FirestoreSyncRemote(
     } catch (e: Exception) {
       if (e.isNetworkFailure()) {
         RemoteResult.Offline
+      } else if (e.isGone()) {
+        RemoteResult.Gone
       } else if (e.isPermissionDenied()) {
         RemoteResult.Denied
       } else {
@@ -334,6 +380,7 @@ class FirestoreSyncRemote(
 
   private companion object {
     const val PUSH_TIMEOUT_MILLIS = 20_000L
+    const val DELETE_BATCH_SIZE = 200L
     const val COLLECTION_USERS = "users"
     const val COLLECTION_RECORDS = "records"
     const val FIELD_CONTENT = "c"

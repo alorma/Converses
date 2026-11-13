@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import {
   Bytes,
+  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -299,5 +300,81 @@ describe('registres', () => {
     const batch = writeBatch(firestore)
     for (let i = 0; i < 200; i++) batch.set(recordRef(firestore, `big${i}`), record())
     await assertSucceeds(batch.commit())
+  })
+})
+
+// Fase 6: esborrar el compte i «Comença de nou»
+describe('esborrar el compte i començar de nou', () => {
+  beforeEach(async () => {
+    await seedAccount()
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(recordRef(context.firestore()), { ...record(), updatedAt: Timestamp.now() })
+    })
+  })
+
+  it('el propietari pot buidar devices', async () => {
+    await assertSucceeds(updateDoc(accountRef(db(OWNER)), { devices: {} }))
+  })
+
+  it('després de buidar devices, cap dispositiu pot escriure registres', async () => {
+    const firestore = db(OWNER)
+    await updateDoc(accountRef(firestore), { devices: {} })
+    await assertFails(setDoc(recordRef(firestore, 'r2'), record()))
+    await assertFails(setDoc(recordRef(firestore), record()))
+  })
+
+  it('el propietari canvia la clau en una escriptura que deixa un sol dispositiu', async () => {
+    const firestore = db(OWNER)
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        accountRef(context.firestore()),
+        account({ plan: 'pro', devices: { [DEVICE]: device(), 'device-2': device(), 'device-3': device() } }),
+      )
+    })
+    const replaced = account({
+      wrappedKey: Bytes.fromUint8Array(new Uint8Array(61)),
+      plan: 'free',
+      lastSyncAt: serverTimestamp(),
+      devices: { 'device-2': device() },
+    })
+    await assertSucceeds(setDoc(accountRef(firestore), replaced))
+    // El dispositiu que ha quedat fora ja no hi pot escriure, el que queda sí
+    await assertFails(setDoc(recordRef(firestore, 'r2'), record({ by: DEVICE })))
+    await assertSucceeds(setDoc(recordRef(firestore, 'r3'), record({ by: 'device-2' })))
+  })
+
+  it('el propietari esborra els registres', async () => {
+    await assertSucceeds(deleteDoc(recordRef(db(OWNER))))
+  })
+
+  it('el propietari esborra un lot de registres', async () => {
+    const firestore = db(OWNER)
+    const batch = writeBatch(firestore)
+    batch.delete(recordRef(firestore))
+    batch.delete(recordRef(firestore, 'inexistent'))
+    await assertSucceeds(batch.commit())
+  })
+
+  it('el propietari esborra el document del compte, i si no hi és també', async () => {
+    const firestore = db(OWNER)
+    await assertSucceeds(deleteDoc(accountRef(firestore)))
+    await assertSucceeds(deleteDoc(accountRef(firestore)))
+  })
+
+  it('un altre usuari no pot fer res de tot això', async () => {
+    const firestore = db(OTHER)
+    await assertFails(updateDoc(accountRef(firestore), { devices: {} }))
+    await assertFails(setDoc(accountRef(firestore), account({ devices: { [DEVICE]: device() } })))
+    await assertFails(deleteDoc(recordRef(firestore)))
+    await assertFails(deleteDoc(accountRef(firestore)))
+    const batch = writeBatch(firestore)
+    batch.delete(recordRef(firestore))
+    await assertFails(batch.commit())
+  })
+
+  it('sense sessió tampoc', async () => {
+    const firestore = env.unauthenticatedContext().firestore()
+    await assertFails(deleteDoc(recordRef(firestore)))
+    await assertFails(deleteDoc(accountRef(firestore)))
   })
 })

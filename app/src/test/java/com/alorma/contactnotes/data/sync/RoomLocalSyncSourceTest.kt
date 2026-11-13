@@ -1,5 +1,6 @@
 package com.alorma.contactnotes.data.sync
 
+import com.alorma.contactnotes.data.db.SyncTombstoneEntity
 import com.alorma.contactnotes.data.sync.record.ChannelRecord
 import com.alorma.contactnotes.data.sync.record.EntryRecord
 import com.alorma.contactnotes.data.sync.record.FactRecord
@@ -244,5 +245,56 @@ class RoomLocalSyncSourceTest {
             .record as EntryRecord
         ).customChannelId,
       )
+    }
+
+  @Test
+  fun markAllDirtyMakesEveryRowPendingWithoutTouchingDates() =
+    runTest {
+      val person = db.addPerson("Ana")
+      val entry = db.addEntry(person.id)
+      val task = db.addTask(person.id)
+      val channel = db.addCustomChannel("Signal")
+      db.markAllClean()
+      assertEquals(0, source.readPending().records.size)
+
+      source.markAllDirty()
+
+      assertEquals(4, source.readPending().records.size)
+      val people = db.people.value.single()
+      assertTrue(people.dirty)
+      assertEquals(person.updatedAt, people.updatedAt)
+      val entries = db.entries.value.single()
+      assertTrue(entries.dirty)
+      assertEquals(entry.modifiedAt, entries.modifiedAt)
+      val tasks = db.tasks.value.single()
+      assertTrue(tasks.dirty)
+      assertEquals(task.modifiedAt, tasks.modifiedAt)
+      val channels = db.channels.value.single()
+      assertTrue(channels.dirty)
+      assertEquals(channel.modifiedAt, channels.modifiedAt)
+    }
+
+  @Test
+  fun dropTombstonesRemovesThemAll() =
+    runTest {
+      db.tombstones.value =
+        listOf(
+          SyncTombstoneEntity("a", 1),
+          SyncTombstoneEntity("b", 2, dirty = false),
+        )
+
+      source.dropTombstones()
+
+      assertTrue(db.tombstones.value.isEmpty())
+    }
+
+  @Test
+  fun hasPeopleIsTrueOnlyWithAPerson() =
+    runTest {
+      assertTrue(!source.hasPeople())
+
+      db.addPerson("Ana")
+
+      assertTrue(source.hasPeople())
     }
 }

@@ -33,11 +33,13 @@ class FirestoreAccountRemote(
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      if (e.isNetworkFailure()) {
-        RemoteResult.Offline
-      } else {
-        tracker.trackError(e, ErrorSites.SYNC_ACCOUNT)
-        RemoteResult.Failed
+      when {
+        e.isNetworkFailure() -> RemoteResult.Offline
+        e.isGone() -> RemoteResult.Gone
+        else -> {
+          tracker.trackError(e, ErrorSites.SYNC_ACCOUNT)
+          RemoteResult.Failed
+        }
       }
     }
 
@@ -77,14 +79,64 @@ class FirestoreAccountRemote(
       }
     }
 
-  // La tasca B de la fase 6 implementa `replace` i `delete`
   override suspend fun replace(
     uid: String,
     account: RemoteAccount,
     device: RemoteDevice,
-  ): RemoteResult<Unit> = RemoteResult.Failed
+  ): RemoteResult<Unit> =
+    guarded {
+      val document = document(uid)
+      // Una sola transacció: els altres dispositius no veuen mai la clau nova amb la llista vella (ni a l'inrevés).
+      // `createdAt` es manté si el document ja existia
+      firebase.firestore
+        .runTransaction { transaction ->
+          val createdAt = transaction.get(document).get(FIELD_CREATED_AT) ?: FieldValue.serverTimestamp()
+          transaction.set(
+            document,
+            mapOf(
+              FIELD_WRAPPED_KEY to Blob.fromBytes(account.wrappedKey),
+              FIELD_FORMAT to account.format,
+              FIELD_CREATED_AT to createdAt,
+              FIELD_PLAN to if (device.pro) PLAN_PRO else PLAN_FREE,
+              FIELD_LAST_SYNC_AT to FieldValue.serverTimestamp(),
+              FIELD_DEVICES to
+                mapOf(
+                  device.id to
+                    mapOf(
+                      FIELD_DEVICE_NAME to Blob.fromBytes(device.sealedName),
+                      FIELD_ADDED_AT to FieldValue.serverTimestamp(),
+                      FIELD_LAST_SYNC_AT to FieldValue.serverTimestamp(),
+                    ),
+                ),
+            ),
+          )
+        }.awaitTask()
+      Unit
+    }
 
-  override suspend fun delete(uid: String): RemoteResult<Unit> = RemoteResult.Failed
+  override suspend fun delete(uid: String): RemoteResult<Unit> =
+    guarded {
+      // Esborrar un document que no hi és no falla
+      document(uid).delete().awaitTask()
+      Unit
+    }
+
+  private suspend fun <T> guarded(block: suspend () -> T): RemoteResult<T> =
+    try {
+      RemoteResult.Ok(block())
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      when {
+        e.isNetworkFailure() -> RemoteResult.Offline
+        e.isGone() -> RemoteResult.Gone
+        e.isPermissionDenied() -> RemoteResult.Denied
+        else -> {
+          tracker.trackError(e, ErrorSites.SYNC_ACCOUNT)
+          RemoteResult.Failed
+        }
+      }
+    }
 
   /** Crear la instància llegeix del disc. */
   private suspend fun document(uid: String): DocumentReference =
@@ -95,5 +147,12 @@ class FirestoreAccountRemote(
     const val FIELD_WRAPPED_KEY = "wrappedKey"
     const val FIELD_FORMAT = "format"
     const val FIELD_CREATED_AT = "createdAt"
+    const val FIELD_PLAN = "plan"
+    const val FIELD_DEVICES = "devices"
+    const val FIELD_DEVICE_NAME = "name"
+    const val FIELD_ADDED_AT = "addedAt"
+    const val FIELD_LAST_SYNC_AT = "lastSyncAt"
+    const val PLAN_PRO = "pro"
+    const val PLAN_FREE = "free"
   }
 }

@@ -13,6 +13,7 @@ import com.alorma.contactnotes.data.tracking.Tracker
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlin.coroutines.cancellation.CancellationException
@@ -59,13 +60,65 @@ class FirebaseAuthGateway(
       }
     }
 
-  // La tasca B de la fase 6 implementa `reauthenticate` i `deleteUser`
+  /** Mai tanca la sessió: si el full falla, es tanca o és d'un altre compte, la sessió continua com estava. */
   override suspend fun reauthenticate(
     activity: Activity,
     uid: String,
-  ): ReauthResult = ReauthResult.Failed
+  ): ReauthResult =
+    try {
+      val user = auth().currentUser
+      if (user == null || user.uid != uid) {
+        // La sessió ja no és la del compte que es vol esborrar: no té sentit ensenyar el full
+        ReauthResult.OtherAccount
+      } else {
+        val idToken = googleIdToken(activity)
+        user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).awaitTask()
+        ReauthResult.Done
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (_: GetCredentialCancellationException) {
+      ReauthResult.Cancelled
+    } catch (e: Exception) {
+      when {
+        // Firebase rebutja el token d'un compte de Google que no és el de la sessió
+        e.isUserMismatch() -> ReauthResult.OtherAccount
+        e.isNetworkFailure() -> ReauthResult.Offline
+        else -> {
+          tracker.trackError(e, ErrorSites.SYNC_DELETE)
+          ReauthResult.Failed
+        }
+      }
+    }
 
-  override suspend fun deleteUser(): RemoteResult<Unit> = RemoteResult.Failed
+  override suspend fun deleteUser(): RemoteResult<Unit> =
+    try {
+      val user = auth().currentUser
+      if (user == null) {
+        RemoteResult.Gone
+      } else {
+        user.delete().awaitTask()
+        RemoteResult.Ok(Unit)
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      when {
+        // Ja no existeix: l'objectiu (que no hi sigui) ja està complert
+        e.isGone() -> RemoteResult.Gone
+        e.isNetworkFailure() -> RemoteResult.Offline
+        else -> {
+          // Inclou `FirebaseAuthRecentLoginRequiredException`: la sessió no és prou recent
+          tracker.trackError(e, ErrorSites.SYNC_DELETE)
+          RemoteResult.Failed
+        }
+      }
+    }
+
+  private fun Throwable.isUserMismatch(): Boolean =
+    generateSequence(this) { it.cause }.take(MAX_CAUSES).any { error ->
+      error is FirebaseAuthInvalidCredentialsException && error.errorCode == ERROR_USER_MISMATCH
+    }
 
   /** El full s'obre sobre l'[activity]: amb el context de l'aplicació Credential Manager no el pot ensenyar. */
   private suspend fun googleIdToken(activity: Activity): String {
@@ -100,6 +153,9 @@ class FirebaseAuthGateway(
   private fun FirebaseUser.toAccount() = SyncAccount(uid = uid, name = displayName, email = email)
 
   private companion object {
+    const val MAX_CAUSES = 10
+    const val ERROR_USER_MISMATCH = "ERROR_USER_MISMATCH"
+
     val GOOGLE_ID_TOKEN_TYPES =
       setOf(
         GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL,
