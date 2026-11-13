@@ -73,12 +73,7 @@ fun SlotsScreen(
   val resources = LocalResources.current
   LaunchedEffect(viewModel) {
     viewModel.messages.collect { message ->
-      val text =
-        when (message) {
-          SyncMessage.Offline, SyncMessage.SignInOffline -> R.string.sync_error_offline
-          SyncMessage.Failed, SyncMessage.SignInFailed -> R.string.sync_error_failed
-        }
-      snackbar.showSnackbar(resources.getString(text))
+      snackbar.showSnackbar(resources.getString(message.textRes()))
     }
   }
   BackHandler(onBack = viewModel::onNotNow)

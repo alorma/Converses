@@ -56,3 +56,21 @@ internal fun EnterWordsTypingPreview() {
 internal fun EnterWordsWrongPreview() {
   EnterWordsPreview(EnterWordsUiState(text = "$PreviewWords absurd", wrongWords = true))
 }
+
+/** 13n: les tres targetes; la 2 surt perquè aquest dispositiu té dades. */
+@Preview
+@Composable
+internal fun NoWordsWithDataPreview() {
+  ConversesPreviewTheme {
+    NoWordsContent(canStartOver = true, working = false, onClose = {}, onStartOver = {})
+  }
+}
+
+/** 13n: sense dades locals només hi ha la 1 i la 3, numerades 1 i 2. */
+@Preview
+@Composable
+internal fun NoWordsWithoutDataPreview() {
+  ConversesPreviewTheme {
+    NoWordsContent(canStartOver = false, working = false, onClose = {}, onStartOver = {})
+  }
+}

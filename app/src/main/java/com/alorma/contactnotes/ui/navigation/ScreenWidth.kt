@@ -61,7 +61,8 @@ fun NavKey.isFormRoute(): Boolean =
     this is PaywallRoute ||
     this is SecurityWordsRoute ||
     this is EnterWordsRoute ||
-    this is SlotsRoute
+    this is SlotsRoute ||
+    this is NoWordsRoute
 
 /**
  * Al mòbil, la barra flotant només a les pestanyes. En una pantalla gran el rail acompanya les pestanyes, la persona

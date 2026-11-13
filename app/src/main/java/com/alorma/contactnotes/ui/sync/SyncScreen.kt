@@ -40,6 +40,8 @@ fun SyncScreen(
   /** Obre les paraules de seguretat; l'empremta ja s'ha demanat. */
   onOpenWords: (activation: Boolean) -> Unit,
   onEnterWords: () -> Unit,
+  /** «No tinc les paraules» (13n). */
+  onNoWords: () -> Unit = {},
   /** La fila de Pro de la secció «Dispositius»: el paywall amb l'origen `sync`. */
   onOpenPro: () -> Unit = {},
   viewModel: SyncViewModel = koinViewModel(),
@@ -50,17 +52,13 @@ fun SyncScreen(
   val initialSync by viewModel.initialSync.collectAsStateWithLifecycle()
   val devices by viewModel.devices.collectAsStateWithLifecycle()
   val deviceLimit by viewModel.deviceLimit.collectAsStateWithLifecycle()
+  val deleting by viewModel.deleting.collectAsStateWithLifecycle()
   val activity = LocalActivity.current
   val snackbar = remember { SnackbarHostState() }
   val resources = LocalResources.current
   LaunchedEffect(viewModel) {
     viewModel.messages.collect { message ->
-      val text =
-        when (message) {
-          SyncMessage.SignInOffline, SyncMessage.Offline -> R.string.sync_error_offline
-          SyncMessage.SignInFailed, SyncMessage.Failed -> R.string.sync_error_failed
-        }
-      snackbar.showSnackbar(resources.getString(text))
+      snackbar.showSnackbar(resources.getString(message.textRes()))
     }
   }
   // La pujada o baixada de després d'activar ocupa tota la pantalla. «Amaga» i «Fet» hi tornen: la feina, si encara
@@ -100,6 +98,7 @@ fun SyncScreen(
           account = current.account,
           padding = padding,
           onEnterWords = onEnterWords,
+          onNoWords = onNoWords,
           onChangeAccount = viewModel::onSignOut,
         )
       is SyncState.Ready, is SyncState.Removed ->
@@ -113,6 +112,8 @@ fun SyncScreen(
             onOpenWords(false)
           },
           onSignOut = viewModel::onSignOut,
+          deleting = deleting,
+          onDeleteAccount = { activity?.let(viewModel::onDeleteAccount) },
           devices = devices,
           deviceLimit = deviceLimit,
           removed = current is SyncState.Removed,

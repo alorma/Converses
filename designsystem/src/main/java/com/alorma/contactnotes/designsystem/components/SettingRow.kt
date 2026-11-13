@@ -37,6 +37,10 @@ fun SettingRow(
   titleBadge: (@Composable () -> Unit)? = null,
   /** El color de la icona i del subtítol, com `err` a «dispositiu tret»; sense especificar, els de sempre. */
   accentColor: Color = Color.Unspecified,
+  /** Pinta també el títol amb [accentColor], com «Esborra el compte». */
+  accentTitle: Boolean = false,
+  /** `false` mentre una acció llarga corre; només té efecte amb [onClick]. */
+  enabled: Boolean = true,
 ) {
   val content = @Composable {
     ListItem(
@@ -62,6 +66,7 @@ fun SettingRow(
             containerColor = Color.Transparent,
             leadingIconColor = accentColor,
             supportingColor = accentColor,
+            headlineColor = if (accentTitle) accentColor else Color.Unspecified,
           )
         },
     )
@@ -69,6 +74,7 @@ fun SettingRow(
   if (onClick != null) {
     Surface(
       onClick = onClick,
+      enabled = enabled,
       shape = shape,
       color = GroupedListDefaults.containerColor,
       modifier = modifier.fillMaxWidth(),

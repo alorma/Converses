@@ -104,3 +104,23 @@ internal fun SecurityWordsActivationPreview() {
 internal fun SecurityWordsReviewPreview() {
   SecurityWordsPreview(activation = false)
 }
+
+/** 13o mentre s'esborra el compte: indicador de progrés i les files de «Compte» desactivades. */
+@Preview
+@Composable
+internal fun SyncDeletingPreview() {
+  ConversesPreviewTheme {
+    SyncScaffold(onBack = {}) { padding ->
+      SyncReadyContent(
+        account = PreviewAccount,
+        wordsReviewedAt = PreviewNow - FourMonthsMillis,
+        status = SyncStatus.UpToDate(PreviewNow - TwoMinutesMillis),
+        padding = padding,
+        onWordsUnlocked = {},
+        onSignOut = {},
+        deleting = true,
+        now = PreviewNow,
+      )
+    }
+  }
+}

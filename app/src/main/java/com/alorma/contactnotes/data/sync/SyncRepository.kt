@@ -17,8 +17,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emitAll
@@ -99,6 +102,9 @@ enum class SignInOutcome { Done, Cancelled, Offline, Failed }
 enum class DeleteOutcome { Done, Cancelled, OtherAccount, Offline, Failed }
 
 enum class StartOverOutcome { Started, Offline, Failed }
+
+/** Per què aquest dispositiu ha perdut el compte sense que l'usuari ho toqués. */
+enum class AccountLostReason { Deleted, KeyChanged }
 
 enum class ActivationOutcome {
   Done,
@@ -273,6 +279,14 @@ class SyncRepository(
   private val mutableInitial = MutableStateFlow<InitialSync?>(null)
 
   val state: StateFlow<SyncState> = mutableState.asStateFlow()
+
+  private val mutableAccountLost = MutableSharedFlow<AccountLostReason>(extraBufferCapacity = 4)
+
+  /**
+   * Aquest dispositiu acaba de descobrir que el compte s'ha esborrat o que la clau ha canviat (només per a l'analítica).
+   * No s'emet mai per l'esborrat que fa aquest mateix dispositiu.
+   */
+  val accountLost: SharedFlow<AccountLostReason> = mutableAccountLost.asSharedFlow()
 
   /**
    * Com va la sincronització de dades: [SyncStatus.Syncing] mentre corre, [SyncStatus.UpToDate] en acabar bé (l'hora
@@ -1307,6 +1321,7 @@ class SyncRepository(
       wordsUnlocked = false
       keyStore.clear()
       mutableState.value = SyncState.NeedsKey(account)
+      mutableAccountLost.tryEmit(AccountLostReason.KeyChanged)
     }
   }
 
@@ -1316,6 +1331,7 @@ class SyncRepository(
     withContext(NonCancellable) {
       if (mutableState.value == SyncState.SignedOut) return@withContext
       mutableState.value = signedOutAfterGone()
+      mutableAccountLost.tryEmit(AccountLostReason.Deleted)
     }
   }
 

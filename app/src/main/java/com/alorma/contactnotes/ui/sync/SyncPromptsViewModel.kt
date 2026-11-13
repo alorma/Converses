@@ -41,6 +41,10 @@ class SyncPromptsViewModel(
         wasOpen = open
       }
     }
+    // Aquest dispositiu ha descobert que el compte s'ha esborrat o que la clau ha canviat (mai per un esborrat propi)
+    viewModelScope.launch {
+      repository.accountLost.collect { reason -> tracker.trackAction(Actions.SyncAccountGone(reason)) }
+    }
     viewModelScope.launch {
       repository.state.collect { state ->
         if (state is SyncState.Removed) {

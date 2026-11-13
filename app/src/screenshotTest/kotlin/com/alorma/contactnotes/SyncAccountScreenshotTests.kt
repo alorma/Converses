@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.alorma.contactnotes.ui.sync.SecurityWordsActivationPreview
 import com.alorma.contactnotes.ui.sync.SecurityWordsReviewPreview
 import com.alorma.contactnotes.ui.sync.SyncActivatingPreview
+import com.alorma.contactnotes.ui.sync.SyncDeletingPreview
 import com.alorma.contactnotes.ui.sync.SyncReadyNeverReviewedPreview
 import com.alorma.contactnotes.ui.sync.SyncReadyPreview
 import com.alorma.contactnotes.ui.sync.SyncSignedOutPreview
@@ -16,6 +17,13 @@ class SyncAccountScreenshotTests {
   @Composable
   fun syncSignedOut() {
     SyncSignedOutPreview()
+  }
+
+  @ScreenPreviews
+  @PreviewTest
+  @Composable
+  fun syncDeleting() {
+    SyncDeletingPreview()
   }
 
   @ScreenPreviews

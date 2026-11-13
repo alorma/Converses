@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.alorma.contactnotes.ui.sync.EnterWordsEmptyPreview
 import com.alorma.contactnotes.ui.sync.EnterWordsTypingPreview
 import com.alorma.contactnotes.ui.sync.EnterWordsWrongPreview
+import com.alorma.contactnotes.ui.sync.NoWordsWithDataPreview
+import com.alorma.contactnotes.ui.sync.NoWordsWithoutDataPreview
 import com.alorma.contactnotes.ui.sync.SyncNeedsKeyPreview
 import com.android.tools.screenshot.PreviewTest
 
@@ -14,6 +16,20 @@ class SyncKeyScreenshotTests {
   @Composable
   fun syncNeedsKey() {
     SyncNeedsKeyPreview()
+  }
+
+  @ScreenPreviews
+  @PreviewTest
+  @Composable
+  fun noWordsWithData() {
+    NoWordsWithDataPreview()
+  }
+
+  @ScreenPreviews
+  @PreviewTest
+  @Composable
+  fun noWordsWithoutData() {
+    NoWordsWithoutDataPreview()
   }
 
   @ScreenPreviews

@@ -60,6 +60,7 @@ import com.alorma.contactnotes.ui.navigation.EmptyDetailPane
 import com.alorma.contactnotes.ui.navigation.EnterWordsRoute
 import com.alorma.contactnotes.ui.navigation.FormDialogFrame
 import com.alorma.contactnotes.ui.navigation.FormDialogProperties
+import com.alorma.contactnotes.ui.navigation.NoWordsRoute
 import com.alorma.contactnotes.ui.navigation.OnboardingRoute
 import com.alorma.contactnotes.ui.navigation.PaywallRoute
 import com.alorma.contactnotes.ui.navigation.PeopleRoute
@@ -87,6 +88,7 @@ import com.alorma.contactnotes.ui.person.PersonLockedScreen
 import com.alorma.contactnotes.ui.settings.CustomChannelsScreen
 import com.alorma.contactnotes.ui.settings.SettingsScreen
 import com.alorma.contactnotes.ui.sync.EnterWordsScreen
+import com.alorma.contactnotes.ui.sync.NoWordsScreen
 import com.alorma.contactnotes.ui.sync.SecurityWordsScreen
 import com.alorma.contactnotes.ui.sync.SlotsScreen
 import com.alorma.contactnotes.ui.sync.SyncPromptsEffect
@@ -299,6 +301,7 @@ fun AppNavigation(
               onBack = { navigation.pop() },
               onOpenWords = { activation -> navigation.navigate(SecurityWordsRoute(activation)) },
               onEnterWords = { navigation.navigate(EnterWordsRoute) },
+              onNoWords = { navigation.navigate(NoWordsRoute) },
               onOpenPro = { navigation.navigate(PaywallRoute(ProBenefit.Devices)) },
             )
           }
@@ -310,6 +313,12 @@ fun AppNavigation(
           entry<SecurityWordsRoute>(metadata = formMetadata) { route ->
             FormDialogFrame(asDialog = formsAsDialogs, secure = secure) {
               SecurityWordsScreen(activation = route.activation, onClose = { navigation.pop() })
+            }
+          }
+          entry<NoWordsRoute>(metadata = formMetadata) {
+            FormDialogFrame(asDialog = formsAsDialogs, secure = secure) {
+              // Quan comença de nou, les paraules noves les obre Sincronització: aquesta ruta se'n va sola
+              NoWordsScreen(onClose = { navigation.dismiss(NoWordsRoute) })
             }
           }
           entry<EnterWordsRoute>(metadata = formMetadata) {

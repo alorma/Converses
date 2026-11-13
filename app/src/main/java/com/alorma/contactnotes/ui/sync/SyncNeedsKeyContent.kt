@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alorma.contactnotes.R
@@ -42,6 +43,7 @@ fun SyncNeedsKeyContent(
   padding: PaddingValues,
   onEnterWords: () -> Unit,
   onChangeAccount: () -> Unit,
+  onNoWords: () -> Unit = {},
 ) {
   Column(
     modifier =
@@ -124,6 +126,9 @@ fun SyncNeedsKeyContent(
         }
       }
       TextButton(onClick = onChangeAccount) { Text(stringResource(R.string.sync_key_change_account)) }
+    }
+    TextButton(onClick = onNoWords, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+      Text(stringResource(R.string.sync_no_words), fontWeight = FontWeight.Bold)
     }
   }
 }

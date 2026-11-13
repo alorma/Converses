@@ -16,9 +16,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,8 +53,8 @@ import com.alorma.contactnotes.ui.person.canUnlockWithDevice
 import com.alorma.contactnotes.ui.person.promptUnlock
 
 /**
- * Amb sessió i clau (13o, reduïda: sense l'estat, els dispositius ni esborrar el compte). La fila de les paraules
- * demana l'empremta i, si va bé, crida [onWordsUnlocked]; [onSignOut] es crida després de la confirmació.
+ * Amb sessió i clau (13o i, amb [removed], 13o2). La fila de les paraules demana l'empremta i, si va bé, crida
+ * [onWordsUnlocked]; [onSignOut] i [onDeleteAccount] es criden després de la seva confirmació.
  * [now] només es fixa a les previsualitzacions.
  */
 @Composable
@@ -63,6 +65,10 @@ fun SyncReadyContent(
   padding: PaddingValues,
   onWordsUnlocked: () -> Unit,
   onSignOut: () -> Unit,
+  /** S'està esborrant el compte: indicador de progrés i les files de «Compte» desactivades. */
+  deleting: Boolean = false,
+  /** «Esborra» de la confirmació; qui crida demana el full de Google. */
+  onDeleteAccount: () -> Unit = {},
   devices: List<DeviceInfo> = emptyList(),
   deviceLimit: Int = FREE_DEVICE_SLOTS,
   /** Dispositiu tret (13o2): l'avís `err-c` en lloc de l'estat, i «Torna a entrar». */
@@ -78,6 +84,7 @@ fun SyncReadyContent(
   val bioTitle = stringResource(R.string.sync_bio_title)
   val bioSubtitle = stringResource(R.string.sync_bio_words)
   var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+  var confirmDelete by rememberSaveable { mutableStateOf(false) }
   // L'id del dispositiu en procés de canviar-li el nom o treure'l; l'id sobreviu a girar, el nom es busca a la llista
   var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
   var removingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -123,13 +130,27 @@ fun SyncReadyContent(
       )
     }
     Section(title = stringResource(R.string.sync_account)) {
-      SettingRow(
-        title = stringResource(R.string.sync_sign_out),
-        subtitle = stringResource(R.string.sync_sign_out_summary),
-        icon = Icons.AutoMirrored.Rounded.Logout,
-        shape = groupedItemShape(0, 1),
-        onClick = { confirmSignOut = true },
-      )
+      Column(verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.ItemSpacing)) {
+        SettingRow(
+          title = stringResource(R.string.sync_sign_out),
+          subtitle = stringResource(R.string.sync_sign_out_summary),
+          icon = Icons.AutoMirrored.Rounded.Logout,
+          shape = groupedItemShape(0, 2),
+          enabled = !deleting,
+          onClick = { confirmSignOut = true },
+        )
+        SettingRow(
+          title = stringResource(R.string.sync_delete),
+          subtitle = stringResource(R.string.sync_delete_s),
+          icon = Icons.Rounded.DeleteForever,
+          shape = groupedItemShape(1, 2),
+          accentColor = MaterialTheme.colorScheme.error,
+          accentTitle = true,
+          enabled = !deleting,
+          onClick = { confirmDelete = true },
+          trailing = if (deleting) ({ CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }) else null,
+        )
+      }
     }
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -167,6 +188,16 @@ fun SyncReadyContent(
       onConfirm = {
         removingId = null
         onRemove(device.id)
+      },
+    )
+  }
+
+  if (confirmDelete) {
+    DeleteAccountDialog(
+      onDismiss = { confirmDelete = false },
+      onConfirm = {
+        confirmDelete = false
+        onDeleteAccount()
       },
     )
   }

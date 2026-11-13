@@ -1,6 +1,8 @@
 package com.alorma.contactnotes.ui.tracking
 
+import com.alorma.contactnotes.data.sync.AccountLostReason
 import com.alorma.contactnotes.data.sync.ActivationOutcome
+import com.alorma.contactnotes.data.sync.DeleteOutcome
 import com.alorma.contactnotes.data.sync.RejoinOutcome
 import com.alorma.contactnotes.data.sync.SyncOutcome
 import com.alorma.contactnotes.data.tracking.Action
@@ -209,7 +211,24 @@ object Actions {
 
   /** Aquest dispositiu ha vist que l'han tret (una vegada per arribada a «tret», no per cada obertura). */
   class SyncRemovedSeen : Action("sync_removed_seen", 1)
+
+  /** `result`: `done`, `cancelled`, `other_account`, `offline` o `failed`. Mai el compte. */
+  class SyncAccountDeleted(
+    result: DeleteOutcome,
+  ) : Action("sync_account_deleted", 1, mapOf("result" to result.tracked()))
+
+  /** «Comença de nou» (13n); `result`: `started`, `cancelled` (la confirmació tancada), `offline` o `failed`. */
+  class SyncStartOver(
+    result: StartOverResult,
+  ) : Action("sync_start_over", 1, mapOf("result" to result.tracked()))
+
+  /** Aquest dispositiu ha descobert que el compte s'ha esborrat o que la clau ha canviat; `reason`: `deleted` o `key_changed`. */
+  class SyncAccountGone(
+    reason: AccountLostReason,
+  ) : Action("sync_account_gone", 1, mapOf("reason" to reason.tracked()))
 }
+
+enum class StartOverResult { STARTED, CANCELLED, OFFLINE, FAILED }
 
 enum class DeviceRemovedFrom { SLOTS, LIST }
 

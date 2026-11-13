@@ -92,3 +92,7 @@ data class TaskRoute(
   val personId: Long,
   val taskId: Long = 0L,
 ) : AppRoute
+
+/** «No tinc les paraules» (13n): què fer sense les paraules de seguretat. Un formulari; no porta cap dada. */
+@Serializable
+data object NoWordsRoute : AppRoute

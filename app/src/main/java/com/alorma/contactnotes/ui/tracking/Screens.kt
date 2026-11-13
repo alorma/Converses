@@ -6,6 +6,7 @@ import com.alorma.contactnotes.ui.navigation.ArchivedRoute
 import com.alorma.contactnotes.ui.navigation.CustomChannelsRoute
 import com.alorma.contactnotes.ui.navigation.EditPersonRoute
 import com.alorma.contactnotes.ui.navigation.EnterWordsRoute
+import com.alorma.contactnotes.ui.navigation.NoWordsRoute
 import com.alorma.contactnotes.ui.navigation.OnboardingRoute
 import com.alorma.contactnotes.ui.navigation.PaywallRoute
 import com.alorma.contactnotes.ui.navigation.PeopleRoute
@@ -65,6 +66,8 @@ object Screens {
   class SyncEnterWords : Screen("sync_enter_words", 1)
 
   class SyncSlots : Screen("sync_slots", 1)
+
+  class SyncNoWords : Screen("sync_no_words", 1)
 }
 
 /** L'origen d'analítica: `sync` quan ve de Sincronització (el benefici de dispositius). */
@@ -98,4 +101,5 @@ fun AppRoute.toScreen(): Screen? =
     is SecurityWordsRoute -> Screens.SyncWords(activation)
     EnterWordsRoute -> Screens.SyncEnterWords()
     SlotsRoute -> Screens.SyncSlots()
+    NoWordsRoute -> Screens.SyncNoWords()
   }

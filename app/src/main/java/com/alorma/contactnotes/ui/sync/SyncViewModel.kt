@@ -1,8 +1,11 @@
 package com.alorma.contactnotes.ui.sync
 
 import android.app.Activity
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.alorma.contactnotes.R
+import com.alorma.contactnotes.data.sync.DeleteOutcome
 import com.alorma.contactnotes.data.sync.DeviceActionOutcome
 import com.alorma.contactnotes.data.sync.DeviceInfo
 import com.alorma.contactnotes.data.sync.InitialSync
@@ -22,15 +25,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** El que la pantalla ha de dir una sola vegada, amb un snackbar. */
-enum class SyncMessage { SignInOffline, SignInFailed, Offline, Failed }
+enum class SyncMessage { SignInOffline, SignInFailed, Offline, Failed, DeleteOffline, DeleteFailed, DeleteOtherAccount }
+
+/** El text del snackbar de cada missatge. */
+@StringRes
+fun SyncMessage.textRes(): Int =
+  when (this) {
+    SyncMessage.SignInOffline, SyncMessage.Offline -> R.string.sync_error_offline
+    SyncMessage.SignInFailed, SyncMessage.Failed -> R.string.sync_error_failed
+    SyncMessage.DeleteOffline -> R.string.sync_del_offline
+    SyncMessage.DeleteFailed -> R.string.sync_del_partial
+    SyncMessage.DeleteOtherAccount -> R.string.sync_del_other
+  }
 
 /** Llargada màxima d'un nom de dispositiu. */
 const val MAX_DEVICE_NAME = 40
@@ -67,6 +83,10 @@ class SyncViewModel(
     }
 
   init {
+    // Cada activació demana l'empremta una vegada, també la de «Comença de nou», que no passa per onSignIn
+    viewModelScope.launch {
+      repository.state.collect { if (it !is SyncState.Activating) activationPrompted = false }
+    }
     // L'analítica de la pujada i la baixada inicials surt dels canvis d'estat. Només compta mentre aquesta pantalla
     // existeix: amb «Amaga» i la pantalla tancada, el resultat ja no es veu ni es compta.
     viewModelScope.launch {
@@ -188,6 +208,34 @@ class SyncViewModel(
   fun onCancelActivation() {
     viewModelScope.launch {
       if (repository.cancelActivation()) tracker.trackAction(Actions.SyncActivationCancelled())
+    }
+  }
+
+  private val mutableDeleting = MutableStateFlow(false)
+
+  /** S'està esborrant el compte: els botons es desactiven i es veu un indicador de progrés. */
+  val deleting: StateFlow<Boolean> = mutableDeleting.asStateFlow()
+
+  /**
+   * «Esborra el compte», ja confirmat (13q). Demana el full de Google i esborra el núvol; amb èxit la sessió es tanca
+   * i la pantalla passa sola a «sense sessió». Si l'usuari tanca el full no es mostra res.
+   */
+  fun onDeleteAccount(activity: Activity) {
+    if (mutableDeleting.value) return
+    mutableDeleting.value = true
+    viewModelScope.launch {
+      try {
+        val outcome = repository.deleteAccount(activity)
+        tracker.trackAction(Actions.SyncAccountDeleted(outcome))
+        when (outcome) {
+          DeleteOutcome.Done, DeleteOutcome.Cancelled -> Unit
+          DeleteOutcome.OtherAccount -> messageChannel.send(SyncMessage.DeleteOtherAccount)
+          DeleteOutcome.Offline -> messageChannel.send(SyncMessage.DeleteOffline)
+          DeleteOutcome.Failed -> messageChannel.send(SyncMessage.DeleteFailed)
+        }
+      } finally {
+        mutableDeleting.value = false
+      }
     }
   }
 
