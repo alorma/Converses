@@ -50,7 +50,7 @@ internal class RecordPusher(
       when (remote.push(uid, batch.map { it.record })) {
         is RemoteResult.Ok -> batch.forEach { it.onUploaded() }
         RemoteResult.Offline -> return SyncOutcome.Offline
-        RemoteResult.Failed -> return SyncOutcome.Failed
+        RemoteResult.Failed, RemoteResult.Gone -> return SyncOutcome.Failed
         RemoteResult.Denied -> return SyncOutcome.Denied
       }
     }

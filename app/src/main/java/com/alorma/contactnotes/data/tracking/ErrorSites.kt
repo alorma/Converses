@@ -56,4 +56,7 @@ object ErrorSites {
 
   /** Un registre baixat no s'ha pogut desxifrar o llegir; es salta i la resta continua. */
   const val SYNC_RECORD = "sync_record"
+
+  /** Un pas d'esborrar el compte o de «Comença de nou» ha fallat per un motiu que no és la xarxa ni l'usuari. */
+  const val SYNC_DELETE = "sync_delete"
 }

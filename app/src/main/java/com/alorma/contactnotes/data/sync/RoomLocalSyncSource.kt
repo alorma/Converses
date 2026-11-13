@@ -277,6 +277,17 @@ class RoomLocalSyncSource(
 
   override suspend fun entryCount(): Int = entries.count()
 
+  override suspend fun markAllDirty() {
+    people.markAllDirty()
+    entries.markAllDirty()
+    tasks.markAllDirty()
+    channels.markAllDirty()
+  }
+
+  override suspend fun dropTombstones() = tombstones.deleteAll()
+
+  override suspend fun hasPeople(): Boolean = people.hasAny()
+
   override fun observePendingCount(): Flow<Int> =
     combine(
       people.observeDirtyCount(),

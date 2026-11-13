@@ -61,6 +61,12 @@ private class FakeSource(
 ) : LocalSyncSource {
   override suspend fun entryCount(): Int = entries
 
+  override suspend fun markAllDirty() = error("not used")
+
+  override suspend fun dropTombstones() = error("not used")
+
+  override suspend fun hasPeople(): Boolean = error("not used")
+
   override fun observePendingCount(): Flow<Int> = pending
 
   override suspend fun readPending(): PendingChanges = error("not used")

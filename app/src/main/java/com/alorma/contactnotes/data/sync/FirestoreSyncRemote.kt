@@ -105,13 +105,13 @@ class FirestoreSyncRemote(
       awaitClose { registration.remove() }
     }.flowOn(Dispatchers.IO)
 
-  override suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices> =
+  override suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices?> =
     guarded {
       // Del servidor: la memòria cau no sap què han fet els altres dispositius
       accountOf(uid).get(Source.SERVER).awaitTask().toRemoteDevices()
     }
 
-  override fun observeDevices(uid: String): Flow<RemoteDevices> =
+  override fun observeDevices(uid: String): Flow<RemoteDevices?> =
     callbackFlow {
       val registration =
         accountOf(uid).addSnapshotListener { snapshot, error ->
@@ -244,11 +244,20 @@ class FirestoreSyncRemote(
     update(account, fields.first().first, fields.first().second, *args)
   }
 
+  // La tasca B de la fase 6 implementa `clearDevices` i `deleteAllRecords`
+  override suspend fun clearDevices(uid: String): RemoteResult<Unit> = RemoteResult.Failed
+
+  override suspend fun deleteAllRecords(uid: String): RemoteResult<Unit> = RemoteResult.Failed
+
   private suspend fun accountOf(uid: String): DocumentReference =
     withContext(Dispatchers.IO) { firebase.firestore.collection(COLLECTION_USERS).document(uid) }
 
-  /** Sense el camp `devices` (o amb una forma que no s'espera) és un compte sense dispositius. */
-  private fun DocumentSnapshot.toRemoteDevices(): RemoteDevices {
+  /**
+   * `null` si el document no existeix. Sense el camp `devices` (o amb una forma que no s'espera) és un compte sense
+   * dispositius.
+   */
+  private fun DocumentSnapshot.toRemoteDevices(): RemoteDevices? {
+    if (!exists()) return null
     // Un `serverTimestamp()` encara no confirmat surt estimat, no `null`
     val devices =
       get(FIELD_DEVICES, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) as? Map<*, *> ?: emptyMap<Any, Any>()
@@ -263,7 +272,13 @@ class FirestoreSyncRemote(
           lastSyncAt = (fields[FIELD_LAST_SYNC_AT] as? Timestamp)?.toMillis(),
         )
       }
-    return RemoteDevices(pro = getString(FIELD_PLAN) == PLAN_PRO, entries = entries, fromCache = metadata.isFromCache)
+    return RemoteDevices(
+      pro = getString(FIELD_PLAN) == PLAN_PRO,
+      entries = entries,
+      wrappedKey = (get(FIELD_WRAPPED_KEY) as? Blob)?.toBytes(),
+      format = (get(FIELD_FORMAT) as? Number)?.toInt(),
+      fromCache = metadata.isFromCache,
+    )
   }
 
   private suspend fun <T> guarded(block: suspend () -> T): RemoteResult<T> =
@@ -330,6 +345,8 @@ class FirestoreSyncRemote(
     const val FIELD_ADDED_AT = "addedAt"
     const val FIELD_LAST_SYNC_AT = "lastSyncAt"
     const val FIELD_PLAN = "plan"
+    const val FIELD_WRAPPED_KEY = "wrappedKey"
+    const val FIELD_FORMAT = "format"
     const val PLAN_PRO = "pro"
     const val PLAN_FREE = "free"
     const val MILLIS_PER_SECOND = 1000L

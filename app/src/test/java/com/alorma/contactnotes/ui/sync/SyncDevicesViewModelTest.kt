@@ -62,6 +62,12 @@ private class NoopRunner : SyncRunner {
 private class NoopSource : LocalSyncSource {
   override suspend fun entryCount(): Int = 0
 
+  override suspend fun markAllDirty() = error("not used")
+
+  override suspend fun dropTombstones() = error("not used")
+
+  override suspend fun hasPeople(): Boolean = error("not used")
+
   override fun observePendingCount(): Flow<Int> = MutableStateFlow(0)
 
   override suspend fun readPending(): PendingChanges = error("not used")

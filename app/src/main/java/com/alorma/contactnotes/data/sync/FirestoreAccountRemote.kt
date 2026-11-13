@@ -77,6 +77,15 @@ class FirestoreAccountRemote(
       }
     }
 
+  // La tasca B de la fase 6 implementa `replace` i `delete`
+  override suspend fun replace(
+    uid: String,
+    account: RemoteAccount,
+    device: RemoteDevice,
+  ): RemoteResult<Unit> = RemoteResult.Failed
+
+  override suspend fun delete(uid: String): RemoteResult<Unit> = RemoteResult.Failed
+
   /** Crear la instància llegeix del disc. */
   private suspend fun document(uid: String): DocumentReference =
     withContext(Dispatchers.IO) { firebase.firestore.collection(COLLECTION_USERS).document(uid) }

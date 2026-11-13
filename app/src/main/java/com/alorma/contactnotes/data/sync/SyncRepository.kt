@@ -48,6 +48,8 @@ sealed interface SyncState {
    */
   data class Activating(
     val account: SyncAccount,
+    /** Paraules noves de «Comença de nou»: cancel·lar torna a [NeedsKey] sense tancar la sessió. */
+    val replacing: Boolean = false,
   ) : SyncState
 
   /** El compte ja té dades i aquest dispositiu no en té la clau: calen les paraules. */
@@ -93,6 +95,10 @@ enum class DeviceActionOutcome { Done, Offline, Failed }
 enum class RejoinOutcome { Done, Full, Offline, Failed }
 
 enum class SignInOutcome { Done, Cancelled, Offline, Failed }
+
+enum class DeleteOutcome { Done, Cancelled, OtherAccount, Offline, Failed }
+
+enum class StartOverOutcome { Started, Offline, Failed }
 
 enum class ActivationOutcome {
   Done,
@@ -298,7 +304,7 @@ class SyncRepository(
       } else {
         data.records.observeDevices(view.uid).map { remoteDevices ->
           val thisId = data.devices.deviceId()
-          remoteDevices.entries.map { toInfo(it, view.cipher, thisId) }
+          remoteDevices?.entries?.map { toInfo(it, view.cipher, thisId) } ?: emptyList()
         }
       }
     }
@@ -310,7 +316,7 @@ class SyncRepository(
       if (view == null || data == null) {
         flowOf(FREE_DEVICES)
       } else {
-        data.records.observeDevices(view.uid).map { limitOf(it.pro) }
+        data.records.observeDevices(view.uid).map { if (it == null) FREE_DEVICES else limitOf(it.pro) }
       }
     }
 
@@ -409,8 +415,8 @@ class SyncRepository(
         when (val result = data.records.loadDevices(view.uid)) {
           is RemoteResult.Ok -> result.value
           RemoteResult.Offline -> return RejoinOutcome.Offline
-          RemoteResult.Failed, RemoteResult.Denied -> return RejoinOutcome.Failed
-        }
+          RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> return RejoinOutcome.Failed
+        } ?: return RejoinOutcome.Failed // Document desaparegut: la fase 6 (tasca A) ho tractarà
       val deviceId = data.devices.deviceId()
       if (loaded.entries.any { it.id == deviceId }) {
         adopt(loaded, view)
@@ -456,7 +462,7 @@ class SyncRepository(
     when (this) {
       is RemoteResult.Ok -> DeviceActionOutcome.Done
       RemoteResult.Offline -> DeviceActionOutcome.Offline
-      RemoteResult.Failed, RemoteResult.Denied -> DeviceActionOutcome.Failed
+      RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> DeviceActionOutcome.Failed
     }
 
   /** Mira `devices` mentre l'app és visible: si aquest dispositiu hi desapareix, passa a [SyncState.Removed]. */
@@ -466,6 +472,8 @@ class SyncRepository(
     if (data == null || view == null) awaitCancellation()
     val thisId = data.devices.deviceId()
     data.records.observeDevices(view.uid).collect { seen ->
+      // Document desaparegut: la fase 6 (tasca A) ho tractarà
+      if (seen == null) return@collect
       // Només el servidor: la memòria cau pot ser d'abans d'apuntar-se (p. ex. just després de «Torna a entrar»)
       if (seen.fromCache) return@collect
       if (!joined || mutableState.value !is SyncState.Ready || seen.entries.any { it.id == thisId }) return@collect
@@ -617,7 +625,7 @@ class SyncRepository(
     // no hi ha res. Sense connexió no es pot saber; es resol en donar les paraules
     return when (val loaded = remote.load(account.uid)) {
       is RemoteResult.Ok -> if (loaded.value == null) signedOut() else SyncState.NeedsKey(account)
-      RemoteResult.Offline, RemoteResult.Failed, RemoteResult.Denied -> SyncState.NeedsKey(account)
+      RemoteResult.Offline, RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> SyncState.NeedsKey(account)
     }
   }
 
@@ -636,7 +644,7 @@ class SyncRepository(
         when (val loaded = remote.load(account.uid)) {
           is RemoteResult.Ok -> loaded.value
           RemoteResult.Offline -> return backToSignedOut(SignInOutcome.Offline)
-          RemoteResult.Failed, RemoteResult.Denied -> return backToSignedOut(SignInOutcome.Failed)
+          RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> return backToSignedOut(SignInOutcome.Failed)
         }
       local.setSession(true)
       mutableState.value =
@@ -655,6 +663,17 @@ class SyncRepository(
     mutableState.value = signedOut()
     return outcome
   }
+
+  // --- Fase 6: compte (la tasca A de `docs/sync/plans/fase-6-compte.md` ho implementa) ---
+
+  /** Esborra el compte del núvol (full de Google, `devices`, registres, document i usuari d'Auth). */
+  suspend fun deleteAccount(activity: Activity): DeleteOutcome = DeleteOutcome.Failed
+
+  /** Si aquest dispositiu té dades amb què començar de nou (13n). */
+  val canStartOver: Flow<Boolean> = flowOf(false)
+
+  /** «Comença de nou»: genera paraules noves i passa a [SyncState.Activating] amb `replacing`. */
+  suspend fun startOver(): StartOverOutcome = StartOverOutcome.Failed
 
   /** Després de l'empremta: a partir d'aquí [securityWords] les dona, fins a [lockWords]. */
   fun unlockWords() {
@@ -729,7 +748,7 @@ class SyncRepository(
         when (val loaded = remote.load(current.account.uid)) {
           is RemoteResult.Ok -> loaded.value
           RemoteResult.Offline -> return WordsOutcome.Offline
-          RemoteResult.Failed, RemoteResult.Denied -> return WordsOutcome.Failed
+          RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> return WordsOutcome.Failed
         }
       if (remoteAccount == null) {
         // El compte no té dades (una activació que no es va acabar): no hi ha res per obrir
@@ -991,8 +1010,8 @@ class SyncRepository(
         when (val result = data.records.loadDevices(current.uid)) {
           is RemoteResult.Ok -> result.value
           RemoteResult.Offline -> return SyncOutcome.Offline
-          RemoteResult.Failed, RemoteResult.Denied -> return SyncOutcome.Failed
-        }
+          RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> return SyncOutcome.Failed
+        } ?: return SyncOutcome.Failed // Document desaparegut: la fase 6 (tasca A) ho tractarà
       val deviceId = data.devices.deviceId()
       when {
         // Primer es mira si ja hi és, i després el límit

@@ -40,7 +40,16 @@ class DataStoreSyncLocalStore(
     dataStore.edit { it[WORDS_REVIEWED_AT] = millis }
   }
 
+  override suspend fun restartPending(): Boolean = dataStore.data.first()[RESTART_PENDING] == true
+
+  override suspend fun setRestartPending(value: Boolean) {
+    dataStore.edit { prefs ->
+      if (value) prefs[RESTART_PENDING] = true else prefs.remove(RESTART_PENDING)
+    }
+  }
+
   private companion object {
+    val RESTART_PENDING = booleanPreferencesKey("restart_pending")
     val SESSION = booleanPreferencesKey("session")
     val WORDS_REVIEWED_AT = longPreferencesKey("words_reviewed_at")
   }

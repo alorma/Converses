@@ -42,6 +42,30 @@ interface AuthGateway {
   suspend fun signIn(activity: Activity): SignInResult
 
   suspend fun signOut()
+
+  /**
+   * El full «Continua amb Google» un altre cop, per al compte [uid] i sense tancar la sessió: Firebase només deixa
+   * esborrar un usuari amb una sessió iniciada fa poc. [ReauthResult.OtherAccount] si l'usuari tria un altre compte.
+   */
+  suspend fun reauthenticate(
+    activity: Activity,
+    uid: String,
+  ): ReauthResult
+
+  /** Esborra l'usuari d'Auth. Que ja no existeixi és [RemoteResult.Gone]. */
+  suspend fun deleteUser(): RemoteResult<Unit>
+}
+
+enum class ReauthResult {
+  Done,
+
+  /** L'usuari ha tancat el full. No és cap error. */
+  Cancelled,
+
+  /** Ha triat un compte que no és el de la sessió: no s'ha de fer res. */
+  OtherAccount,
+  Offline,
+  Failed,
 }
 
 sealed interface SignInResult {
@@ -75,6 +99,9 @@ sealed interface RemoteResult<out T> {
 
   /** Les regles del servidor han rebutjat l'escriptura (per exemple, un dispositiu de més). No té sentit tornar-ho a provar igual. */
   data object Denied : RemoteResult<Nothing>
+
+  /** L'usuari d'Auth ja no existeix (el compte s'ha esborrat des d'un altre dispositiu): no té sentit tornar-ho a provar. */
+  data object Gone : RemoteResult<Nothing>
 }
 
 sealed interface CreateResult {
@@ -98,6 +125,19 @@ interface AccountRemote {
     uid: String,
     account: RemoteAccount,
   ): CreateResult
+
+  /**
+   * «Comença de nou»: en una sola transacció, canvia la clau embolcallada i el `format`, deixa `devices` amb només
+   * [device] i escriu `plan` segons [device]. Els altres dispositius ja no hi poden escriure.
+   */
+  suspend fun replace(
+    uid: String,
+    account: RemoteAccount,
+    device: RemoteDevice,
+  ): RemoteResult<Unit>
+
+  /** Treu el document `users/{uid}`. Si ja no hi és, també és bé. */
+  suspend fun delete(uid: String): RemoteResult<Unit>
 }
 
 /** El secret i la clau de dades d'un compte, tal com es guarden al dispositiu. */
@@ -134,4 +174,9 @@ interface SyncLocalStore {
   suspend fun setSession(active: Boolean)
 
   suspend fun setWordsReviewedAt(millis: Long)
+
+  /** «Comença de nou» ha canviat la clau del núvol i els registres vells encara no s'han esborrat. */
+  suspend fun restartPending(): Boolean
+
+  suspend fun setRestartPending(value: Boolean)
 }

@@ -240,6 +240,12 @@ class FakePersonDao(
     db.people.update { list -> list.map { if (it.syncId == syncId) it.copy(dirty = true) else it } }
   }
 
+  override suspend fun markAllDirty() {
+    db.people.update { list -> list.map { it.copy(dirty = true) } }
+  }
+
+  override suspend fun hasAny(): Boolean = db.people.value.isNotEmpty()
+
   override suspend fun markClean(
     syncId: String,
     modifiedAt: Long,
@@ -336,6 +342,10 @@ class FakeEntryDao(
 
   override suspend fun markDirty(syncId: String) {
     db.entries.update { list -> list.map { if (it.syncId == syncId) it.copy(dirty = true) else it } }
+  }
+
+  override suspend fun markAllDirty() {
+    db.entries.update { list -> list.map { it.copy(dirty = true) } }
   }
 
   override suspend fun markClean(
@@ -461,6 +471,10 @@ class FakeCustomChannelDao(
     db.channels.update { list -> list.map { if (it.syncId == syncId) it.copy(dirty = true) else it } }
   }
 
+  override suspend fun markAllDirty() {
+    db.channels.update { list -> list.map { it.copy(dirty = true) } }
+  }
+
   override suspend fun markClean(
     syncId: String,
     modifiedAt: Long,
@@ -566,6 +580,10 @@ class FakeTaskDao(
     db.tasks.update { list -> list.map { if (it.syncId == syncId) it.copy(dirty = true) else it } }
   }
 
+  override suspend fun markAllDirty() {
+    db.tasks.update { list -> list.map { it.copy(dirty = true) } }
+  }
+
   override suspend fun markClean(
     syncId: String,
     modifiedAt: Long,
@@ -634,5 +652,9 @@ class FakeSyncTombstoneDao(
 
   override suspend fun put(tombstone: SyncTombstoneEntity) {
     db.tombstones.update { list -> list.filterNot { it.syncId == tombstone.syncId } + tombstone }
+  }
+
+  override suspend fun deleteAll() {
+    db.tombstones.value = emptyList()
   }
 }

@@ -457,4 +457,23 @@
     <string name="sync_out_b">L\'han tret des d\'un altre dispositiu. Les dades d\'aquí es queden.</string>
     <string name="sync_rejoin">Torna a entrar</string>
     <string name="sync_st_out">Aquest dispositiu ja no sincronitza</string>
+    <string name="sync_no_words">No tinc les paraules</string>
+    <string name="sync_nw_title">Sense paraules de seguretat</string>
+    <string name="sync_nw_1t">Tens un altre dispositiu que sincronitza?</string>
+    <string name="sync_nw_1s">Obre-hi Converses › Sincronització › Paraules de seguretat per veure-les.</string>
+    <string name="sync_nw_2t">Aquest dispositiu té les teves dades?</string>
+    <string name="sync_nw_2s">Pots començar de nou amb paraules noves. El que hi ha al núvol se substituirà pel que hi ha en aquest dispositiu.</string>
+    <string name="sync_restart">Comença de nou</string>
+    <string name="sync_nw_3t">Si no tens cap de les dues coses</string>
+    <string name="sync_nw_3s">Les dades del núvol no es poden recuperar. Estan xifrades amb les teves paraules i ningú més les pot obrir, tampoc nosaltres.</string>
+    <string name="sync_delete">Esborra el compte</string>
+    <string name="sync_delete_s">I les dades del núvol. Les d\'aquí es queden.</string>
+    <string name="sync_c3_t">Esborrar el compte?</string>
+    <string name="sync_c3_b">S\'esborraran les dades del núvol i el compte, i els altres dispositius deixaran de sincronitzar. Les dades d\'aquest dispositiu es queden. No es pot desfer.</string>
+    <string name="sync_c3_go">Esborra</string>
+    <string name="sync_c4_t">Començar de nou?</string>
+    <string name="sync_c4_b">Es generaran paraules noves i el núvol es substituirà pel que hi ha en aquest dispositiu. Els altres dispositius hauran d\'entrar amb les paraules noves. No es pot desfer.</string>
+    <string name="sync_del_offline">Cal connexió per esborrar el compte.</string>
+    <string name="sync_del_partial">El compte no s\'ha esborrat del tot. Torna-ho a provar: repetir-ho no fa cap mal.</string>
+    <string name="sync_del_other">Aquest és un altre compte de Google. No s\'ha esborrat res.</string>
 </resources>

@@ -458,4 +458,23 @@
     <string name="sync_out_b">It was removed from another device. The data here stays.</string>
     <string name="sync_rejoin">Rejoin</string>
     <string name="sync_st_out">This device no longer syncs</string>
+    <string name="sync_no_words">I don\'t have the words</string>
+    <string name="sync_nw_title">No security words</string>
+    <string name="sync_nw_1t">Do you have another device that syncs?</string>
+    <string name="sync_nw_1s">Open Converses › Sync › Security words on it to see them.</string>
+    <string name="sync_nw_2t">Does this device have your data?</string>
+    <string name="sync_nw_2s">You can start over with new words. What\'s in the cloud will be replaced with what\'s on this device.</string>
+    <string name="sync_restart">Start over</string>
+    <string name="sync_nw_3t">If you have neither</string>
+    <string name="sync_nw_3s">The data in the cloud can\'t be recovered. It\'s encrypted with your words and nobody else can open it, including us.</string>
+    <string name="sync_delete">Delete account</string>
+    <string name="sync_delete_s">And the data in the cloud. The data here stays.</string>
+    <string name="sync_c3_t">Delete account?</string>
+    <string name="sync_c3_b">The cloud data and the account will be deleted, and your other devices will stop syncing. The data on this device stays. This can\'t be undone.</string>
+    <string name="sync_c3_go">Delete</string>
+    <string name="sync_c4_t">Start over?</string>
+    <string name="sync_c4_b">New words will be generated and the cloud will be replaced with what\'s on this device. Your other devices will need the new words. This can\'t be undone.</string>
+    <string name="sync_del_offline">You need a connection to delete your account.</string>
+    <string name="sync_del_partial">The account wasn\'t fully deleted. Try again: nothing is lost by repeating it.</string>
+    <string name="sync_del_other">That\'s a different Google account. Nothing was deleted.</string>
 </resources>

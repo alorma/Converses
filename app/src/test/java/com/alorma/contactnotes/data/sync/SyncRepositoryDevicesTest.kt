@@ -57,6 +57,12 @@ private class DevSource : LocalSyncSource {
 
   override suspend fun entryCount(): Int = 0
 
+  override suspend fun markAllDirty() = error("not used")
+
+  override suspend fun dropTombstones() = error("not used")
+
+  override suspend fun hasPeople(): Boolean = error("not used")
+
   override fun observePendingCount(): Flow<Int> = pending
 
   override suspend fun readPending(): PendingChanges = error("not used")
@@ -109,7 +115,7 @@ private class StaleRemote(
 ) : SyncRemote by delegate {
   var stale: RemoteDevices? = null
 
-  override suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices> =
+  override suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices?> =
     stale?.let { RemoteResult.Ok(it) } ?: delegate.loadDevices(uid)
 
   override suspend fun joinDevice(

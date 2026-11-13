@@ -65,7 +65,52 @@ class FakeSyncRemote : SyncRemote {
   )
 
   private val entries = linkedMapOf<String, Entry>()
-  private val observed = MutableStateFlow(RemoteDevices(pro = false, entries = emptyList()))
+  private val observed = MutableStateFlow<RemoteDevices?>(RemoteDevices(pro = false, entries = emptyList()))
+
+  /** La clau embolcallada del document, tal com la veuen els altres dispositius. */
+  var wrappedKey: ByteArray? = null
+    private set
+  var format: Int? = null
+    private set
+
+  /** Si `users/{uid}` existeix; amb `false`, [loadDevices] torna `Ok(null)` i [observeDevices] emet `null`. */
+  var accountExists = true
+    private set
+
+  var clearedDevices = 0
+    private set
+  var recordDeletions = 0
+    private set
+
+  /** Quants registres hi ha al «núvol», per comptar-los després d'esborrar-los. */
+  val recordCount: Int get() = records.size
+
+  /** Com si un altre dispositiu hagués esborrat el compte: el document desapareix (els registres, no). */
+  fun deleteAccountFromOutside() {
+    accountExists = false
+    entries.clear()
+    publish()
+  }
+
+  /** Com si un altre dispositiu hagués fet «Comença de nou»: la clau canvia i només hi queda [keeping]. */
+  fun changeKeyFromOutside(
+    newKey: ByteArray,
+    keeping: String? = null,
+  ) {
+    wrappedKey = newKey
+    entries.keys.retainAll(setOfNotNull(keeping))
+    publish()
+  }
+
+  /** Posa la clau que els altres dispositius veuran al document (la d'un compte ja activat). */
+  fun setAccountKey(
+    wrappedKey: ByteArray,
+    format: Int = 1,
+  ) {
+    this.wrappedKey = wrappedKey
+    this.format = format
+    publish()
+  }
 
   /** El camp `plan` de `users/{uid}`. */
   var pro = false
@@ -99,6 +144,8 @@ class FakeSyncRemote : SyncRemote {
           entries.filterKeys { it != missing }.map { (id, entry) ->
             RemoteDeviceEntry(id, entry.sealedName, entry.addedAt, entry.lastSyncAt)
           },
+        wrappedKey = wrappedKey,
+        format = format,
         fromCache = fromCache,
       )
   }
@@ -108,14 +155,20 @@ class FakeSyncRemote : SyncRemote {
   }
 
   /** El que hi ha al servidor ara mateix. */
-  private fun current(): RemoteDevices =
-    RemoteDevices(
-      pro = pro,
-      entries =
-        entries.map { (id, entry) ->
-          RemoteDeviceEntry(id, entry.sealedName, entry.addedAt, entry.lastSyncAt)
-        },
-    )
+  private fun current(): RemoteDevices? =
+    if (!accountExists) {
+      null
+    } else {
+      RemoteDevices(
+        pro = pro,
+        entries =
+          entries.map { (id, entry) ->
+            RemoteDeviceEntry(id, entry.sealedName, entry.addedAt, entry.lastSyncAt)
+          },
+        wrappedKey = wrappedKey,
+        format = format,
+      )
+    }
 
   /** Les regles: el mapa només pot créixer fins al límit del pla que queda després de l'escriptura. */
   private fun allowed(
@@ -124,12 +177,27 @@ class FakeSyncRemote : SyncRemote {
     proAfter: Boolean,
   ): Boolean = sizeAfter <= sizeBefore || sizeAfter <= if (proAfter) PRO_DEVICES else FREE_DEVICES
 
-  override suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices> {
+  override suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices?> {
     failure?.let { return it }
     return RemoteResult.Ok(current())
   }
 
-  override fun observeDevices(uid: String): Flow<RemoteDevices> = observed
+  override fun observeDevices(uid: String): Flow<RemoteDevices?> = observed
+
+  override suspend fun clearDevices(uid: String): RemoteResult<Unit> {
+    failure?.let { return it }
+    clearedDevices++
+    entries.clear()
+    publish()
+    return RemoteResult.Ok(Unit)
+  }
+
+  override suspend fun deleteAllRecords(uid: String): RemoteResult<Unit> {
+    failure?.let { return it }
+    recordDeletions++
+    records.clear()
+    return RemoteResult.Ok(Unit)
+  }
 
   override suspend fun joinDevice(
     uid: String,

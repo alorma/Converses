@@ -44,6 +44,9 @@ class RemoteDeviceEntry(
 class RemoteDevices(
   val pro: Boolean,
   val entries: List<RemoteDeviceEntry>,
+  /** La clau de dades embolcallada del document, per veure si ha canviat; `null` si no té la forma esperada. */
+  val wrappedKey: ByteArray? = null,
+  val format: Int? = null,
   /**
    * Ve de la memòria cau local, no del servidor. Pot ser antiga: una transacció (apuntar-se) no hi deixa res fins que
    * arriba la resposta del servidor. Serveix per pintar la llista, no per decidir que aquest dispositiu ha estat tret.
@@ -86,11 +89,11 @@ interface SyncRemote {
     since: Long,
   ): Flow<List<RemoteRecord>>
 
-  /** Els dispositius i el pla, sempre del servidor. */
-  suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices>
+  /** Els dispositius i el pla, sempre del servidor. `Ok(null)`: el document del compte no existeix. */
+  suspend fun loadDevices(uid: String): RemoteResult<RemoteDevices?>
 
-  /** Els dispositius i el pla cada vegada que canvien (també els canvis d'altres dispositius). */
-  fun observeDevices(uid: String): Flow<RemoteDevices>
+  /** Els dispositius i el pla cada vegada que canvien (també els d'altres dispositius). `null`: el document no existeix. */
+  fun observeDevices(uid: String): Flow<RemoteDevices?>
 
   /**
    * En una transacció: treu [removing] si no és `null`, crea l'entrada d'aquest dispositiu (nom, `addedAt` i
@@ -127,6 +130,12 @@ interface SyncRemote {
     uid: String,
     pro: Boolean,
   ): RemoteResult<Unit>
+
+  /** Deixa `devices` buit: des d'aquí les regles rebutgen els registres dels dispositius. */
+  suspend fun clearDevices(uid: String): RemoteResult<Unit>
+
+  /** Esborra tots els registres del compte, per lots de 200. */
+  suspend fun deleteAllRecords(uid: String): RemoteResult<Unit>
 }
 
 /** El que el motor recorda entre baixades, al DataStore `sync`. */
@@ -282,6 +291,18 @@ interface LocalSyncSource {
 
   /** Quantes entrades hi ha, per al diàleg de fusió: mai noms. */
   suspend fun entryCount(): Int
+
+  /**
+   * Deixa totes les files pendents de pujar (persones, entrades, tasques i canals) sense tocar-ne `modifiedAt` ni
+   * `updatedAt`: s'enllaça amb un núvol que no té res del que ja s'havia pujat.
+   */
+  suspend fun markAllDirty()
+
+  /** Llança tots els tombstones: al núvol nou no hi ha res per esborrar. */
+  suspend fun dropTombstones()
+
+  /** Si hi ha alguna persona; serveix per saber si aquest dispositiu té dades per començar de nou. */
+  suspend fun hasPeople(): Boolean
 
   fun observePendingCount(): Flow<Int>
 }

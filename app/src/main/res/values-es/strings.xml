@@ -459,4 +459,23 @@
     <string name="sync_out_b">Lo han quitado desde otro dispositivo. Los datos de aquí se quedan.</string>
     <string name="sync_rejoin">Volver a entrar</string>
     <string name="sync_st_out">Este dispositivo ya no sincroniza</string>
+    <string name="sync_no_words">No tengo las palabras</string>
+    <string name="sync_nw_title">Sin palabras de seguridad</string>
+    <string name="sync_nw_1t">¿Tienes otro dispositivo que sincroniza?</string>
+    <string name="sync_nw_1s">Abre allí Converses › Sincronización › Palabras de seguridad para verlas.</string>
+    <string name="sync_nw_2t">¿Este dispositivo tiene tus datos?</string>
+    <string name="sync_nw_2s">Puedes empezar de nuevo con palabras nuevas. Lo que hay en la nube se sustituirá por lo que hay en este dispositivo.</string>
+    <string name="sync_restart">Empezar de nuevo</string>
+    <string name="sync_nw_3t">Si no tienes ninguna de las dos cosas</string>
+    <string name="sync_nw_3s">Los datos de la nube no se pueden recuperar. Están cifrados con tus palabras y nadie más puede abrirlos, tampoco nosotros.</string>
+    <string name="sync_delete">Borrar la cuenta</string>
+    <string name="sync_delete_s">Y los datos de la nube. Los de aquí se quedan.</string>
+    <string name="sync_c3_t">¿Borrar la cuenta?</string>
+    <string name="sync_c3_b">Se borrarán los datos de la nube y la cuenta, y los demás dispositivos dejarán de sincronizar. Los datos de este dispositivo se quedan. No se puede deshacer.</string>
+    <string name="sync_c3_go">Borrar</string>
+    <string name="sync_c4_t">¿Empezar de nuevo?</string>
+    <string name="sync_c4_b">Se generarán palabras nuevas y la nube se sustituirá por lo que hay en este dispositivo. Los demás dispositivos tendrán que entrar con las palabras nuevas. No se puede deshacer.</string>
+    <string name="sync_del_offline">Hace falta conexión para borrar la cuenta.</string>
+    <string name="sync_del_partial">La cuenta no se ha borrado del todo. Inténtalo de nuevo: repetirlo no hace ningún daño.</string>
+    <string name="sync_del_other">Esa es otra cuenta de Google. No se ha borrado nada.</string>
 </resources>

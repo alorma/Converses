@@ -59,6 +59,14 @@ class FirebaseAuthGateway(
       }
     }
 
+  // La tasca B de la fase 6 implementa `reauthenticate` i `deleteUser`
+  override suspend fun reauthenticate(
+    activity: Activity,
+    uid: String,
+  ): ReauthResult = ReauthResult.Failed
+
+  override suspend fun deleteUser(): RemoteResult<Unit> = RemoteResult.Failed
+
   /** El full s'obre sobre l'[activity]: amb el context de l'aplicació Credential Manager no el pot ensenyar. */
   private suspend fun googleIdToken(activity: Activity): String {
     val option = GetSignInWithGoogleOption.Builder(activity.getString(R.string.default_web_client_id)).build()

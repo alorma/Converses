@@ -100,9 +100,16 @@ abstract class PersonDao {
   @Query("SELECT COUNT(*) FROM person WHERE dirty = 1")
   abstract fun observeDirtyCount(): Flow<Int>
 
+  @Query("SELECT EXISTS(SELECT 1 FROM person)")
+  abstract suspend fun hasAny(): Boolean
+
   /** Torna a pujar la fila tal com és: el núvol té una versió que hi perd (vegeu `RecordPuller`). */
   @Query("UPDATE person SET dirty = 1 WHERE syncId = :syncId")
   abstract suspend fun markDirty(syncId: String)
+
+  /** Totes les files pendents de pujar, sense tocar-ne la data: enllaçar amb un núvol nou (vegeu `SyncRepository`). */
+  @Query("UPDATE person SET dirty = 1")
+  abstract suspend fun markAllDirty()
 
   /** Només si la fila continua tal com es va pujar: una edició feta mentrestant es queda pendent. */
   @Query("UPDATE person SET dirty = 0 WHERE syncId = :syncId AND updatedAt = :modifiedAt")
@@ -240,6 +247,10 @@ abstract class EntryDao {
   @Query("UPDATE entry SET dirty = 1 WHERE syncId = :syncId")
   abstract suspend fun markDirty(syncId: String)
 
+  /** Totes les files pendents de pujar, sense tocar-ne la data: enllaçar amb un núvol nou (vegeu `SyncRepository`). */
+  @Query("UPDATE entry SET dirty = 1")
+  abstract suspend fun markAllDirty()
+
   /** Només si la fila continua tal com es va pujar: una edició feta mentrestant es queda pendent. */
   @Query("UPDATE entry SET dirty = 0 WHERE syncId = :syncId AND modifiedAt = :modifiedAt")
   abstract suspend fun markClean(
@@ -371,6 +382,10 @@ abstract class TaskDao {
   @Query("UPDATE task SET dirty = 1 WHERE syncId = :syncId")
   abstract suspend fun markDirty(syncId: String)
 
+  /** Totes les files pendents de pujar, sense tocar-ne la data: enllaçar amb un núvol nou (vegeu `SyncRepository`). */
+  @Query("UPDATE task SET dirty = 1")
+  abstract suspend fun markAllDirty()
+
   /** Només si la fila continua tal com es va pujar: una edició feta mentrestant es queda pendent. */
   @Query("UPDATE task SET dirty = 0 WHERE syncId = :syncId AND modifiedAt = :modifiedAt")
   abstract suspend fun markClean(
@@ -482,6 +497,10 @@ abstract class CustomChannelDao {
   /** Torna a pujar la fila tal com és: el núvol té una versió que hi perd (vegeu `RecordPuller`). */
   @Query("UPDATE custom_channel SET dirty = 1 WHERE syncId = :syncId")
   abstract suspend fun markDirty(syncId: String)
+
+  /** Totes les files pendents de pujar, sense tocar-ne la data: enllaçar amb un núvol nou (vegeu `SyncRepository`). */
+  @Query("UPDATE custom_channel SET dirty = 1")
+  abstract suspend fun markAllDirty()
 
   /** Només si la fila continua tal com es va pujar: una edició feta mentrestant es queda pendent. */
   @Query("UPDATE custom_channel SET dirty = 0 WHERE syncId = :syncId AND modifiedAt = :modifiedAt")
@@ -604,4 +623,8 @@ interface SyncTombstoneDao {
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun put(tombstone: SyncTombstoneEntity)
+
+  /** Al núvol nou no hi ha res per esborrar: es llencen tots. */
+  @Query("DELETE FROM sync_tombstone")
+  suspend fun deleteAll()
 }
