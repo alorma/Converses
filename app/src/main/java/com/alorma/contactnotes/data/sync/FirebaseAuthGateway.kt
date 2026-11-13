@@ -13,7 +13,7 @@ import com.alorma.contactnotes.data.tracking.Tracker
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlin.coroutines.cancellation.CancellationException
@@ -117,7 +117,7 @@ class FirebaseAuthGateway(
 
   private fun Throwable.isUserMismatch(): Boolean =
     generateSequence(this) { it.cause }.take(MAX_CAUSES).any { error ->
-      error is FirebaseAuthInvalidCredentialsException && error.errorCode == ERROR_USER_MISMATCH
+      error is FirebaseAuthException && error.errorCode == ERROR_USER_MISMATCH
     }
 
   /** El full s'obre sobre l'[activity]: amb el context de l'aplicació Credential Manager no el pot ensenyar. */

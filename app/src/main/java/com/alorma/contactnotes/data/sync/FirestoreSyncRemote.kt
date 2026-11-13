@@ -167,8 +167,8 @@ class FirestoreSyncRemote(
       throw e
     } catch (e: Exception) {
       when {
-        e.isNetworkFailure() -> JoinResult.Offline // Les regles no deixen passar de les places del pla
-        e.isPermissionDenied() -> JoinResult.Full
+        e.isNetworkFailure() -> JoinResult.Offline
+        e.isPermissionDenied() -> JoinResult.Full // Les regles no deixen passar de les places del pla
         else -> {
           tracker.trackError(e, ErrorSites.SYNC_ACCOUNT)
           JoinResult.Failed
