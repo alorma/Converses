@@ -57,9 +57,13 @@ private class DevSource : LocalSyncSource {
 
   override suspend fun entryCount(): Int = 0
 
-  override suspend fun markAllDirty() = error("not used")
+  var markAllDirtyCalls = 0
 
-  override suspend fun dropTombstones() = error("not used")
+  override suspend fun markAllDirty() {
+    markAllDirtyCalls++
+  }
+
+  override suspend fun dropTombstones() = Unit
 
   override suspend fun hasPeople(): Boolean = error("not used")
 

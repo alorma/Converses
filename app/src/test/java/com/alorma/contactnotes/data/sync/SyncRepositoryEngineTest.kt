@@ -61,9 +61,13 @@ private class FakeSource(
 ) : LocalSyncSource {
   override suspend fun entryCount(): Int = entries
 
-  override suspend fun markAllDirty() = error("not used")
+  var markAllDirtyCalls = 0
 
-  override suspend fun dropTombstones() = error("not used")
+  override suspend fun markAllDirty() {
+    markAllDirtyCalls++
+  }
+
+  override suspend fun dropTombstones() = Unit
 
   override suspend fun hasPeople(): Boolean = error("not used")
 

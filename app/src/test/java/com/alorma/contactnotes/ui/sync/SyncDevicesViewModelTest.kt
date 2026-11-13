@@ -62,9 +62,9 @@ private class NoopRunner : SyncRunner {
 private class NoopSource : LocalSyncSource {
   override suspend fun entryCount(): Int = 0
 
-  override suspend fun markAllDirty() = error("not used")
+  override suspend fun markAllDirty() = Unit
 
-  override suspend fun dropTombstones() = error("not used")
+  override suspend fun dropTombstones() = Unit
 
   override suspend fun hasPeople(): Boolean = error("not used")
 

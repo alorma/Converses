@@ -264,7 +264,10 @@ class SyncRepository(
 
   private enum class InitialPlan { Upload, Download, Merge }
 
-  private enum class Entry { Restored, Activated, JoinedDevice }
+  private enum class Entry { Restored, Activated, JoinedDevice, Restarted }
+
+  /** Mentre esborrem el compte o canviem la clau nosaltres, els canvis de `users/{uid}` són nostres, no d'un altre dispositiu. */
+  @Volatile private var suppressRemoteChecks = false
 
   private val mutableStatus = MutableStateFlow<SyncStatus>(SyncStatus.UpToDate(null))
   private val mutableInitial = MutableStateFlow<InitialSync?>(null)
@@ -415,8 +418,21 @@ class SyncRepository(
         when (val result = data.records.loadDevices(view.uid)) {
           is RemoteResult.Ok -> result.value
           RemoteResult.Offline -> return RejoinOutcome.Offline
-          RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> return RejoinOutcome.Failed
-        } ?: return RejoinOutcome.Failed // Document desaparegut: la fase 6 (tasca A) ho tractarà
+          RemoteResult.Failed, RemoteResult.Denied -> return RejoinOutcome.Failed
+          RemoteResult.Gone -> {
+            accountGone()
+            return RejoinOutcome.Failed
+          }
+        }
+      if (loaded == null) {
+        accountGone()
+        return RejoinOutcome.Failed
+      }
+      // Abans de mirar si hi som: amb la clau vella no s'ha de pujar res, tampoc des de «Torna a entrar»
+      if (keyChanged(loaded)) {
+        keyLost()
+        return RejoinOutcome.Failed
+      }
       val deviceId = data.devices.deviceId()
       if (loaded.entries.any { it.id == deviceId }) {
         adopt(loaded, view)
@@ -444,7 +460,10 @@ class SyncRepository(
   suspend fun removeDevice(id: String): DeviceActionOutcome {
     val data = sync ?: return DeviceActionOutcome.Failed
     val view = deviceView.value ?: return DeviceActionOutcome.Failed
-    return data.records.removeDevice(view.uid, id).toAction()
+    return data.records
+      .removeDevice(view.uid, id)
+      .noteGone()
+      .toAction()
   }
 
   /** Canvia el nom d'un dispositiu (es desa xifrat amb la mateixa AAD que en crear-lo). */
@@ -455,7 +474,10 @@ class SyncRepository(
     val data = sync ?: return DeviceActionOutcome.Failed
     val view = deviceView.value ?: return DeviceActionOutcome.Failed
     val sealed = view.cipher.encrypt(deviceNameAad(id), name.toByteArray(Charsets.UTF_8))
-    return data.records.renameDevice(view.uid, id, sealed).toAction()
+    return data.records
+      .renameDevice(view.uid, id, sealed)
+      .noteGone()
+      .toAction()
   }
 
   private fun RemoteResult<Unit>.toAction(): DeviceActionOutcome =
@@ -472,10 +494,21 @@ class SyncRepository(
     if (data == null || view == null) awaitCancellation()
     val thisId = data.devices.deviceId()
     data.records.observeDevices(view.uid).collect { seen ->
-      // Document desaparegut: la fase 6 (tasca A) ho tractarà
-      if (seen == null) return@collect
+      // Les nostres pròpies escriptures (esborrar el compte, «Comença de nou») no són cap canvi dels altres
+      if (suppressRemoteChecks) return@collect
+      if (seen == null) {
+        // Document desaparegut: es confirma amb el servidor (la memòria cau pot no tenir-lo encara)
+        val confirmed = data.records.loadDevices(view.uid)
+        if (confirmed is RemoteResult.Gone || (confirmed is RemoteResult.Ok && confirmed.value == null)) accountGone()
+        return@collect
+      }
       // Només el servidor: la memòria cau pot ser d'abans d'apuntar-se (p. ex. just després de «Torna a entrar»)
       if (seen.fromCache) return@collect
+      // Abans de mirar si hi som: "Comença de nou" d'un altre dispositiu no és un `Removed`, falten les paraules
+      if (mutableState.value is SyncState.Ready && keyChanged(seen)) {
+        keyLost()
+        return@collect
+      }
       if (!joined || mutableState.value !is SyncState.Ready || seen.entries.any { it.id == thisId }) return@collect
       // Un listener nou pot donar una còpia d'abans de la transacció d'apuntar-se encara que no vingui de la memòria
       // cau (un altre listener del mateix document la manté viva): es confirma amb una lectura del servidor
@@ -514,7 +547,7 @@ class SyncRepository(
     firstDevice = false
     lastPlan = loaded.pro
     syncPlan(data.isPro())
-    if (data.records.touchDevice(view.uid, data.devices.deviceId()) is RemoteResult.Ok) lastTouch = clock()
+    if (data.records.touchDevice(view.uid, data.devices.deviceId()).noteGone() is RemoteResult.Ok) lastTouch = clock()
   }
 
   /** Apunta aquest dispositiu (treient [removing], si cal) i en recorda l'èxit. */
@@ -572,7 +605,7 @@ class SyncRepository(
     val view = deviceView.value ?: return
     if (!joined || lastPlan == pro) return
     if (!pro && !downgrade) return
-    if (data.records.setPlan(view.uid, pro) is RemoteResult.Ok) lastPlan = pro
+    if (data.records.setPlan(view.uid, pro).noteGone() is RemoteResult.Ok) lastPlan = pro
   }
 
   /** Després d'una sincronització bona: el `plan` pendent i, com a molt cada 15 minuts, `lastSyncAt`. */
@@ -584,7 +617,7 @@ class SyncRepository(
     val now = clock()
     val last = lastTouch
     if (last == null || now - last >= TOUCH_INTERVAL_MILLIS) {
-      if (data.records.touchDevice(view.uid, data.devices.deviceId()) is RemoteResult.Ok) lastTouch = now
+      if (data.records.touchDevice(view.uid, data.devices.deviceId()).noteGone() is RemoteResult.Ok) lastTouch = now
     }
   }
 
@@ -594,7 +627,20 @@ class SyncRepository(
    */
   private suspend fun resolveDenied(view: Session): SyncOutcome {
     val data = checkNotNull(sync)
-    val loaded = (data.records.loadDevices(view.uid) as? RemoteResult.Ok)?.value ?: return SyncOutcome.Failed
+    val result = data.records.loadDevices(view.uid)
+    if (result is RemoteResult.Gone) {
+      accountGone()
+      return SyncOutcome.Failed
+    }
+    val loaded = (result as? RemoteResult.Ok)?.value
+    if (loaded == null) {
+      if (result is RemoteResult.Ok) accountGone()
+      return SyncOutcome.Failed
+    }
+    if (keyChanged(loaded)) {
+      keyLost()
+      return SyncOutcome.Failed
+    }
     val deviceId = data.devices.deviceId()
     if (joined && loaded.entries.none { it.id == deviceId }) {
       enterRemoved()
@@ -618,14 +664,17 @@ class SyncRepository(
     val stored = keyStore.load()?.takeIf { it.uid == account.uid }
     if (stored != null) {
       keys = stored
+      // L'estat, abans del motor: el que descobreixi (compte esborrat, clau canviada) ha de poder-lo canviar
+      mutableState.value = SyncState.Ready(account)
       onReady(account, stored, Entry.Restored)
-      return SyncState.Ready(account)
+      return mutableState.value
     }
     // Sense clau: o bé el compte té dades i calen les paraules, o bé el procés va morir a mitja activació i al núvol
     // no hi ha res. Sense connexió no es pot saber; es resol en donar les paraules
     return when (val loaded = remote.load(account.uid)) {
       is RemoteResult.Ok -> if (loaded.value == null) signedOut() else SyncState.NeedsKey(account)
-      RemoteResult.Offline, RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> SyncState.NeedsKey(account)
+      RemoteResult.Offline, RemoteResult.Failed, RemoteResult.Denied -> SyncState.NeedsKey(account)
+      RemoteResult.Gone -> signedOutAfterGone()
     }
   }
 
@@ -664,16 +713,99 @@ class SyncRepository(
     return outcome
   }
 
-  // --- Fase 6: compte (la tasca A de `docs/sync/plans/fase-6-compte.md` ho implementa) ---
+  // --- Fase 6: compte ---
 
-  /** Esborra el compte del núvol (full de Google, `devices`, registres, document i usuari d'Auth). */
-  suspend fun deleteAccount(activity: Activity): DeleteOutcome = DeleteOutcome.Failed
+  /** Un error d'esborrat sense missatge: el compte, el correu i els noms no han de sortir mai en un error. */
+  private class DeleteStepException : Exception()
 
-  /** Si aquest dispositiu té dades amb què començar de nou (13n). */
-  val canStartOver: Flow<Boolean> = flowOf(false)
+  private fun reportDeleteError() {
+    sync?.onError?.invoke(DeleteStepException(), ErrorSites.SYNC_DELETE)
+  }
 
-  /** «Comença de nou»: genera paraules noves i passa a [SyncState.Activating] amb `replacing`. */
-  suspend fun startOver(): StartOverOutcome = StartOverOutcome.Failed
+  /**
+   * Esborra el compte del núvol (full de Google, `devices`, registres, document i usuari d'Auth) i tanca la sessió en
+   * aquest dispositiu; les dades locals es queden. Només des de [SyncState.Ready] i [SyncState.Removed]. Si falla a
+   * mig camí el dispositiu queda com estava (tots els passos es poden repetir); si l'últim pas falla, el núvol ja és buit
+   * i es tanca la sessió igualment.
+   */
+  suspend fun deleteAccount(activity: Activity): DeleteOutcome =
+    mutex.withLock {
+      val data = sync ?: return DeleteOutcome.Failed
+      val account =
+        when (val current = mutableState.value) {
+          is SyncState.Ready -> current.account
+          is SyncState.Removed -> current.account
+          else -> return DeleteOutcome.Failed
+        }
+      val view = deviceView.value ?: return DeleteOutcome.Failed
+      // Primer el full de Google: si es tanca o és un altre compte, no s'ha tocat res
+      when (auth.reauthenticate(activity, account.uid)) {
+        ReauthResult.Done -> Unit
+        ReauthResult.Cancelled -> return DeleteOutcome.Cancelled
+        ReauthResult.OtherAccount -> return DeleteOutcome.OtherAccount
+        ReauthResult.Offline -> return DeleteOutcome.Offline
+        ReauthResult.Failed -> {
+          reportDeleteError()
+          return DeleteOutcome.Failed
+        }
+      }
+      val wasJoined = joined
+      // Perquè el listener no prengui el nostre buidatge de `devices` per una expulsió
+      joined = false
+      suppressRemoteChecks = true
+      try {
+        val steps: List<suspend () -> RemoteResult<Unit>> =
+          listOf(
+            { data.records.clearDevices(view.uid) },
+            { data.records.deleteAllRecords(view.uid) },
+            { remote.delete(view.uid) },
+          )
+        for (step in steps) {
+          when (step()) {
+            is RemoteResult.Ok -> Unit
+            // L'usuari d'Auth ja no existeix: el compte ja és fora, no hi ha res més a esborrar
+            RemoteResult.Gone -> break
+            RemoteResult.Offline -> {
+              joined = wasJoined
+              return DeleteOutcome.Offline
+            }
+            RemoteResult.Failed, RemoteResult.Denied -> {
+              reportDeleteError()
+              joined = wasJoined
+              return DeleteOutcome.Failed
+            }
+          }
+        }
+        // El núvol ja és buit: passi el que passi aquí, el dispositiu tanca la sessió
+        when (auth.deleteUser()) {
+          is RemoteResult.Ok, RemoteResult.Gone, RemoteResult.Offline -> Unit
+          RemoteResult.Failed, RemoteResult.Denied -> reportDeleteError()
+        }
+        withContext(NonCancellable) { mutableState.value = signedOutAfterGone() }
+        DeleteOutcome.Done
+      } finally {
+        suppressRemoteChecks = false
+      }
+    }
+
+  /** Si aquest dispositiu té dades amb què començar de nou (13n). Només té sentit a [SyncState.NeedsKey]. */
+  val canStartOver: Flow<Boolean>
+    get() = mutableState.map { it is SyncState.NeedsKey && sync?.source?.hasPeople() == true }
+
+  /**
+   * «Comença de nou» (des de [SyncState.NeedsKey]): genera paraules noves i passa a [SyncState.Activating] amb
+   * `replacing`. Fins a [confirmActivation] al núvol no canvia res.
+   */
+  suspend fun startOver(): StartOverOutcome =
+    mutex.withLock {
+      val current = mutableState.value as? SyncState.NeedsKey ?: return StartOverOutcome.Failed
+      val data = sync ?: return StartOverOutcome.Failed
+      if (!data.source.hasPeople()) return StartOverOutcome.Failed
+      pending = StoredKeys(current.account.uid, RecoverySecret.generate(random), DataKey.generate(random))
+      wordsUnlocked = false
+      mutableState.value = SyncState.Activating(current.account, replacing = true)
+      StartOverOutcome.Started
+    }
 
   /** Després de l'empremta: a partir d'aquí [securityWords] les dona, fins a [lockWords]. */
   fun unlockWords() {
@@ -703,14 +835,15 @@ class SyncRepository(
       val current = mutableState.value as? SyncState.Activating ?: return ActivationOutcome.Failed
       val generated = pending ?: return ActivationOutcome.Failed
       val wrapped = KeyWrap.wrap(generated.dataKey, generated.secret, current.account.uid, random)
+      if (current.replacing) return confirmReplacing(current.account, generated, wrapped)
       when (remote.create(current.account.uid, RemoteAccount(wrapped, SYNC_FORMAT))) {
         CreateResult.Created -> {
           keyStore.save(generated)
           keys = generated
           pending = null
           local.setWordsReviewedAt(clock())
-          onReady(current.account, generated, Entry.Activated)
           mutableState.value = SyncState.Ready(current.account)
+          onReady(current.account, generated, Entry.Activated)
           ActivationOutcome.Done
         }
         CreateResult.AlreadyExists -> {
@@ -730,10 +863,62 @@ class SyncRepository(
    */
   suspend fun cancelActivation(): Boolean =
     mutex.withLock {
-      if (mutableState.value !is SyncState.Activating) return false
-      mutableState.value = signedOut()
+      val current = mutableState.value as? SyncState.Activating ?: return false
+      if (current.replacing) {
+        // «Comença de nou» no ha tocat res: es torna a demanar les paraules, amb la sessió oberta
+        pending = null
+        wordsUnlocked = false
+        mutableState.value = SyncState.NeedsKey(current.account)
+      } else {
+        mutableState.value = signedOut()
+      }
       true
     }
+
+  /**
+   * «Continua» de «Comença de nou»: una sola transacció canvia la clau, deixa només aquest dispositiu a `devices` i
+   * escriu el pla. Des d'aquí els registres vells (xifrats amb la clau vella) es llencen en [runInitialNow], i si el
+   * procés mor abans, [SyncLocalStore.restartPending] fa que s'acabi en arrencar.
+   */
+  private suspend fun confirmReplacing(
+    account: SyncAccount,
+    generated: StoredKeys,
+    wrapped: ByteArray,
+  ): ActivationOutcome {
+    val data = sync ?: return ActivationOutcome.Failed
+    val deviceId = data.devices.deviceId()
+    val sealedName =
+      RecordCipher(generated.dataKey, account.uid)
+        .encrypt(deviceNameAad(deviceId), data.deviceName().toByteArray(Charsets.UTF_8))
+    val pro = data.isPro()
+    suppressRemoteChecks = true
+    try {
+      when (remote.replace(account.uid, RemoteAccount(wrapped, SYNC_FORMAT), RemoteDevice(deviceId, sealedName, pro))) {
+        is RemoteResult.Ok -> Unit
+        RemoteResult.Offline -> return ActivationOutcome.Offline
+        RemoteResult.Failed, RemoteResult.Denied -> return ActivationOutcome.Failed
+        RemoteResult.Gone -> {
+          accountGone()
+          return ActivationOutcome.Failed
+        }
+      }
+      keyStore.save(generated)
+      keys = generated
+      pending = null
+      local.setRestartPending(true)
+      local.setWordsReviewedAt(clock())
+      // Ja som a `devices`, amb el pla que ens toca
+      data.devices.setRegistered(true)
+      joined = true
+      lastPlan = pro
+      lastTouch = clock()
+      mutableState.value = SyncState.Ready(account)
+      onReady(account, generated, Entry.Restarted)
+      return ActivationOutcome.Done
+    } finally {
+      suppressRemoteChecks = false
+    }
+  }
 
   /** Les paraules escrites en un dispositiu nou. Si obren la clau del compte, es desa i el dispositiu queda llest. */
   suspend fun submitWords(words: List<String>): WordsOutcome =
@@ -748,7 +933,11 @@ class SyncRepository(
         when (val loaded = remote.load(current.account.uid)) {
           is RemoteResult.Ok -> loaded.value
           RemoteResult.Offline -> return WordsOutcome.Offline
-          RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> return WordsOutcome.Failed
+          RemoteResult.Failed, RemoteResult.Denied -> return WordsOutcome.Failed
+          RemoteResult.Gone -> {
+            mutableState.value = signedOutAfterGone()
+            return WordsOutcome.Failed
+          }
         }
       if (remoteAccount == null) {
         // El compte no té dades (una activació que no es va acabar): no hi ha res per obrir
@@ -762,8 +951,8 @@ class SyncRepository(
       keyStore.save(opened)
       keys = opened
       local.setWordsReviewedAt(clock())
-      onReady(current.account, opened, Entry.JoinedDevice)
       mutableState.value = SyncState.Ready(current.account)
+      onReady(current.account, opened, Entry.JoinedDevice)
       WordsOutcome.Accepted
     }
 
@@ -865,8 +1054,16 @@ class SyncRepository(
     readyJob =
       scope.launch {
         when (entry) {
-          Entry.Restored -> tracked { _, _ -> SyncOutcome.Done }
-          Entry.Activated -> runInitialNow(InitialPlan.Upload)
+          Entry.Restored ->
+            // Un «Comença de nou» que no es va acabar: es repeteix el que falta
+            if (local.restartPending()) runInitialNow(InitialPlan.Upload) else tracked { _, _ -> SyncOutcome.Done }
+          Entry.Activated -> {
+            // Un núvol nou no té res del que aquest dispositiu ja havia pujat a un altre: tot és pendent
+            data.source.markAllDirty()
+            data.source.dropTombstones()
+            runInitialNow(InitialPlan.Upload)
+          }
+          Entry.Restarted -> runInitialNow(InitialPlan.Upload)
           Entry.JoinedDevice -> {
             // Les places, abans de la fusió i la baixada
             val registration = tracked { _, _ -> SyncOutcome.Done }
@@ -903,9 +1100,18 @@ class SyncRepository(
   private suspend fun runInitialNow(plan: InitialPlan) {
     initialPlan = plan
     initialHidden = false
+    val restarting = plan == InitialPlan.Upload && local.restartPending()
     var outcome = SyncOutcome.Done
-    if (plan != InitialPlan.Download) outcome = upload()
+    if (restarting) {
+      if (!initialHidden) mutableInitial.value = InitialSync.Uploading(null)
+      outcome = discardOldRecords()
+    }
+    // La fusió és la unió: també s'hi puja el que ja s'havia pujat a una altra clau. La baixada va primer (la fa el
+    // `push` del motor) i les files que perden contra el núvol queden netes
+    if (plan == InitialPlan.Merge && sync != null) sync.source.markAllDirty()
+    if (plan != InitialPlan.Download && outcome == SyncOutcome.Done) outcome = upload()
     if (plan != InitialPlan.Upload && outcome == SyncOutcome.Done) outcome = download()
+    if (restarting && outcome == SyncOutcome.Done) local.setRestartPending(false)
     if (session == null || initialHidden) return
     mutableInitial.value =
       when (outcome) {
@@ -1010,8 +1216,21 @@ class SyncRepository(
         when (val result = data.records.loadDevices(current.uid)) {
           is RemoteResult.Ok -> result.value
           RemoteResult.Offline -> return SyncOutcome.Offline
-          RemoteResult.Failed, RemoteResult.Denied, RemoteResult.Gone -> return SyncOutcome.Failed
-        } ?: return SyncOutcome.Failed // Document desaparegut: la fase 6 (tasca A) ho tractarà
+          RemoteResult.Failed, RemoteResult.Denied -> return SyncOutcome.Failed
+          RemoteResult.Gone -> {
+            accountGone()
+            return SyncOutcome.Failed
+          }
+        }
+      if (loaded == null) {
+        accountGone()
+        return SyncOutcome.Failed
+      }
+      // Abans de mirar si hi som: amb la clau vella no s'ha de pujar res
+      if (keyChanged(loaded)) {
+        keyLost()
+        return SyncOutcome.Failed
+      }
       val deviceId = data.devices.deviceId()
       when {
         // Primer es mira si ja hi és, i després el límit
@@ -1041,7 +1260,79 @@ class SyncRepository(
     }
   }
 
-  private suspend fun signedOut(): SyncState {
+  /** «Comença de nou»: els registres vells ja no els pot llegir ningú. Es llencen, tot queda pendent i el cursor a zero. */
+  private suspend fun discardOldRecords(): SyncOutcome {
+    val data = checkNotNull(sync)
+    val uid = session?.uid ?: return SyncOutcome.Failed
+    when (data.records.deleteAllRecords(uid)) {
+      is RemoteResult.Ok -> Unit
+      RemoteResult.Offline -> return SyncOutcome.Offline
+      RemoteResult.Failed, RemoteResult.Denied -> {
+        reportDeleteError()
+        return SyncOutcome.Failed
+      }
+      RemoteResult.Gone -> {
+        accountGone()
+        return SyncOutcome.Failed
+      }
+    }
+    data.source.markAllDirty()
+    data.source.dropTombstones()
+    data.cursors.setCursor(0)
+    return SyncOutcome.Done
+  }
+
+  /** La clau embolcallada del document no s'obre amb el secret d'aquest dispositiu: algú ha fet «Comença de nou». */
+  private fun keyChanged(loaded: RemoteDevices): Boolean {
+    if (suppressRemoteChecks) return false
+    val wrapped = loaded.wrappedKey ?: return false
+    val stored = keys ?: return false
+    return KeyWrap.unwrap(wrapped, stored.secret, stored.uid, loaded.format ?: SYNC_FORMAT) == null
+  }
+
+  /** Passa a [SyncState.NeedsKey] sense pujar res: es llença la clau, el cursor i la marca de dispositiu apuntat. */
+  private suspend fun keyLost() {
+    withContext(NonCancellable) {
+      val account =
+        when (val current = mutableState.value) {
+          is SyncState.Ready -> current.account
+          is SyncState.Removed -> current.account
+          else -> return@withContext
+        }
+      sync?.source?.markAllDirty()
+      sync?.cursors?.setCursor(0)
+      sync?.devices?.setRegistered(false)
+      stopSession()
+      keys = null
+      wordsUnlocked = false
+      keyStore.clear()
+      mutableState.value = SyncState.NeedsKey(account)
+    }
+  }
+
+  /** El compte ja no existeix (s'ha esborrat des d'un altre dispositiu): es tanca la sessió sense cap avís. */
+  private suspend fun accountGone() {
+    if (suppressRemoteChecks) return
+    withContext(NonCancellable) {
+      if (mutableState.value == SyncState.SignedOut) return@withContext
+      mutableState.value = signedOutAfterGone()
+    }
+  }
+
+  /** Tanca la sessió amb totes les files pendents i el cursor a zero: un núvol nou no té res del que ja s'havia pujat. */
+  private suspend fun signedOutAfterGone(): SyncState {
+    sync?.source?.markAllDirty()
+    sync?.cursors?.setCursor(0)
+    return signedOut()
+  }
+
+  private suspend fun <T> RemoteResult<T>.noteGone(): RemoteResult<T> {
+    if (this is RemoteResult.Gone) accountGone()
+    return this
+  }
+
+  /** El que el motor i els dispositius recorden de la sessió, sense tocar Auth ni la clau desada. */
+  private fun stopSession() {
     readyJob?.cancel()
     readyJob = null
     planJob?.cancel()
@@ -1054,11 +1345,15 @@ class SyncRepository(
     awaitingJoin = false
     lastTouch = null
     lastPlan = null
-    sync?.devices?.setRegistered(false)
     initialPlan = null
     mutableInitial.value = null
     mutableStatus.value = SyncStatus.UpToDate(null)
     pending = null
+  }
+
+  private suspend fun signedOut(): SyncState {
+    stopSession()
+    sync?.devices?.setRegistered(false)
     keys = null
     wordsUnlocked = false
     auth.signOut()
