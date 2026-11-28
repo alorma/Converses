@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -478,7 +479,7 @@ fun PersonDetailScreen(
           enter = if (reduceMotion) EnterTransition.None else fadeIn() + scaleIn(),
           exit = if (reduceMotion) ExitTransition.None else fadeOut() + scaleOut(),
         ) {
-          ShapeFab(Icons.Rounded.Edit, stringResource(R.string.new_entry), onNewEntry)
+          ShapeFab(Icons.Rounded.Add, stringResource(R.string.new_entry), onNewEntry)
         }
       },
     ) { padding ->
@@ -751,7 +752,7 @@ private fun ActionsRow(
           contentColor = scheme.primaryFixed,
         ),
     ) {
-      Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
+      Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
       Spacer(Modifier.width(8.dp))
       Text(stringResource(R.string.new_entry), style = MaterialTheme.typography.titleMedium)
     }
