@@ -278,51 +278,49 @@ fun EntryScreen(
       )
     },
   ) { padding ->
-    Column(
-      modifier =
-        Modifier
-          .fillMaxSize()
-          .padding(padding)
-          .verticalScroll(rememberScrollState())
-          .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-      EntryWhoRow(person = person, kind = entry.kind)
-      Text(
-        text = entry.text,
-        style = ExpressiveType.quote(32.sp),
-        color = palette.accent,
-        modifier = Modifier.fillMaxWidth(),
-      )
-      val timeAt = formatTime(entry.occurredAt)
-      val relative =
-        remember(entry.occurredAt, now) {
-          DateUtils
-            .getRelativeTimeSpanString(
-              entry.occurredAt,
-              now.toEpochMilli(),
-              DateUtils.MINUTE_IN_MILLIS,
-              DateUtils.FORMAT_ABBREV_RELATIVE,
-            ).toString()
-        }
-      Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+      // Només aquesta part fa scroll: les accions es queden fixes a baix
+      Column(
+        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
       ) {
-        EntryInfoTile(
-          overline = stringResource(R.string.entry_when_title).uppercase(locale),
-          value = relative,
-          supporting = stringResource(R.string.entry_day_at, dayLabel(entryDate(entry.occurredAt)), timeAt),
-          palette = palette,
-          modifier = Modifier.weight(3f).fillMaxHeight(),
+        EntryWhoRow(person = person, kind = entry.kind)
+        Text(
+          text = entry.text,
+          style = ExpressiveType.quote(32.sp),
+          color = palette.accent,
+          modifier = Modifier.fillMaxWidth(),
         )
-        EntryInfoTile(
-          overline = stringResource(R.string.entry_where_title).uppercase(locale),
-          value = channelName(entry.channelType),
-          supporting = customChannelName,
-          palette = palette,
-          modifier = Modifier.weight(2f).fillMaxHeight(),
-        )
+        val timeAt = formatTime(entry.occurredAt)
+        val relative =
+          remember(entry.occurredAt, now) {
+            DateUtils
+              .getRelativeTimeSpanString(
+                entry.occurredAt,
+                now.toEpochMilli(),
+                DateUtils.MINUTE_IN_MILLIS,
+                DateUtils.FORMAT_ABBREV_RELATIVE,
+              ).toString()
+          }
+        Row(
+          modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          EntryInfoTile(
+            overline = stringResource(R.string.entry_when_title).uppercase(locale),
+            value = relative,
+            supporting = stringResource(R.string.entry_day_at, dayLabel(entryDate(entry.occurredAt)), timeAt),
+            palette = palette,
+            modifier = Modifier.weight(3f).fillMaxHeight(),
+          )
+          EntryInfoTile(
+            overline = stringResource(R.string.entry_where_title).uppercase(locale),
+            value = channelName(entry.channelType),
+            supporting = customChannelName,
+            palette = palette,
+            modifier = Modifier.weight(2f).fillMaxHeight(),
+          )
+        }
       }
       EntryActionGrid(
         primaryIcon = Icons.Rounded.Edit,
@@ -341,6 +339,7 @@ fun EntryScreen(
             EntryGridAction(Icons.Rounded.Delete, stringResource(R.string.entry_delete), onClick = onDelete),
           ),
         palette = palette,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
       )
     }
   }
