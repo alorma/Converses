@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.alorma.contactnotes.R
+import com.alorma.contactnotes.designsystem.expressive.Expressive
 
 private fun ClipboardManager.hasText(): Boolean =
   hasPrimaryClip() && primaryClipDescription?.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) == true
@@ -76,25 +79,39 @@ fun pasteInto(
 ): String = if (current.isBlank()) pasted else current.trimEnd() + "\n\n" + pasted
 
 /**
- * Round outlined icon-only paste button at the bottom end of the text field (its [EntryTextField] footer); only
- * shown when the clipboard has text. The icon carries the description TalkBack reads, and `OutlinedIconButton`
- * keeps the button role and the 48dp minimum touch target.
+ * Round icon-only paste button at the bottom end of the text field (its [EntryTextField] footer); only
+ * shown when the clipboard has text. The icon carries the description TalkBack reads, and the icon button
+ * keeps the button role and the 48dp minimum touch target. With [expressive] (14d) it is a 44 dp neutral button;
+ * the task form keeps the outlined one.
  */
 @Composable
 fun PasteButton(
   onPasted: (String) -> Unit,
   modifier: Modifier = Modifier,
+  expressive: Boolean = false,
 ) {
   val hasText by rememberClipboardHasText()
   if (!hasText) return
   val context = LocalContext.current
+  val onClick = { readClipboardText(context)?.let(onPasted) ?: Unit }
+  val description = stringResource(R.string.paste)
   Row(modifier = modifier.fillMaxWidth().padding(end = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.End) {
-    OutlinedIconButton(onClick = { readClipboardText(context)?.let(onPasted) }) {
-      Icon(
-        Icons.Outlined.ContentPaste,
-        contentDescription = stringResource(R.string.paste),
-        modifier = Modifier.size(18.dp),
-      )
+    if (expressive) {
+      FilledIconButton(
+        onClick = { onClick() },
+        modifier = Modifier.size(44.dp),
+        colors =
+          IconButtonDefaults.filledIconButtonColors(
+            containerColor = Expressive.colors.neutral,
+            contentColor = Expressive.colors.ink,
+          ),
+      ) {
+        Icon(Icons.Outlined.ContentPaste, contentDescription = description, modifier = Modifier.size(20.dp))
+      }
+    } else {
+      OutlinedIconButton(onClick = { onClick() }) {
+        Icon(Icons.Outlined.ContentPaste, contentDescription = description, modifier = Modifier.size(18.dp))
+      }
     }
   }
 }

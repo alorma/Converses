@@ -1,7 +1,6 @@
 package com.alorma.contactnotes.ui.entry
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -20,7 +18,6 @@ import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -50,13 +47,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alorma.contactnotes.R
 import com.alorma.contactnotes.designsystem.components.GroupedListDefaults
 import com.alorma.contactnotes.designsystem.components.groupedItemShape
+import com.alorma.contactnotes.designsystem.expressive.InfoPill
 import com.alorma.contactnotes.designsystem.theme.SheetTitleStyle
 import java.time.Instant
 import java.time.LocalDate
@@ -106,9 +103,9 @@ private fun WhenChoice.display(now: Long): WhenDisplay =
     is WhenChoice.Stored -> WhenDisplay(Icons.Rounded.EditCalendar, formatLongDate(at), formatTimeOfDay(at))
   }
 
-/** Fila «Quan»: mostra l'opció triada i obre el full «Quan va ser?». */
+/** Píndola «Quan» (14d): mostra l'opció triada i obre el full «Quan va ser?». */
 @Composable
-fun WhenRow(
+fun WhenPill(
   choice: WhenChoice,
   onChoice: (WhenChoice) -> Unit,
   modifier: Modifier = Modifier,
@@ -119,31 +116,14 @@ fun WhenRow(
   val display = choice.display(now)
   val description = stringResource(R.string.when_row_description, display.title, display.subtitle)
 
-  Surface(
+  InfoPill(
+    icon = display.icon,
+    title = display.title,
+    subtitle = display.subtitle,
     onClick = { showSheet = true },
-    shape = MaterialTheme.shapes.extraLarge,
-    color = GroupedListDefaults.containerColor,
-    modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description },
-  ) {
-    Row(
-      modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(44.dp),
-      ) {
-        Box(contentAlignment = Alignment.Center) { Icon(display.icon, contentDescription = null) }
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Text(display.title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(display.subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
-      Icon(Icons.Rounded.UnfoldMore, contentDescription = null)
-    }
-  }
+    contentDescription = description,
+    modifier = modifier,
+  )
 
   if (showSheet) {
     WhenSheet(

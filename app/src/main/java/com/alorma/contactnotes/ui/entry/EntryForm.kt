@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -31,28 +35,40 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.alorma.contactnotes.R
 import com.alorma.contactnotes.data.db.EntryEntity
 import com.alorma.contactnotes.data.db.PersonEntity
-import com.alorma.contactnotes.designsystem.components.ConversesToggleGroup
-import com.alorma.contactnotes.designsystem.components.ToggleOption
+import com.alorma.contactnotes.data.db.color
 import com.alorma.contactnotes.designsystem.components.rememberConversesHaptics
+import com.alorma.contactnotes.designsystem.expressive.Expressive
+import com.alorma.contactnotes.designsystem.expressive.ExpressiveFilterChip
+import com.alorma.contactnotes.designsystem.expressive.ExpressiveShapes
+import com.alorma.contactnotes.designsystem.expressive.ExpressiveType
+import com.alorma.contactnotes.designsystem.expressive.SaveCookie
+import com.alorma.contactnotes.designsystem.expressive.WhoOption
+import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.people.label
-import com.alorma.contactnotes.ui.person.PersonInitialAvatar
 import com.alorma.contactnotes.ui.person.channelName
 import com.alorma.contactnotes.ui.person.firstName
-import com.alorma.contactnotes.ui.person.whoIcon
+import com.alorma.contactnotes.ui.person.initialOf
 import com.alorma.contactnotes.ui.person.whoLabel
 
 /** Estat editable d'una entrada. `whenChoice == Now` vol dir «ara» en desar. */
@@ -119,8 +135,8 @@ fun rememberEntryFormState(
   }
 
 /**
- * Formulari d'entrada comú: Qui, text, On i Quan.
- * `header` va a dalt de tot (la targeta «Amb qui» de la nota ràpida) i `saveButton` a baix.
+ * Formulari d'entrada comú (14d): Qui, text i On. «Quan» i «Desa» són a part, a [EntrySaveRow], que cada pantalla
+ * deixa fix a baix. `header` va a dalt de tot (la fila «Amb qui» de la nota ràpida).
  */
 @Composable
 fun EntryForm(
@@ -135,20 +151,17 @@ fun EntryForm(
   onPickPerson: (() -> Unit)? = null,
   header: @Composable () -> Unit = {},
   textFooter: @Composable () -> Unit = {},
-  saveButton: @Composable () -> Unit = {},
 ) {
-  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
     header()
-    FormSection(title = stringResource(R.string.entry_who_title)) {
-      WhoSelector(state, person, onPickPerson = onPickPerson)
-    }
+    WhoSelector(state, person, onPickPerson = onPickPerson)
     EntryTextField(
       state,
       placeholder = entryHint(state.kind, person?.name?.let(::firstName).orEmpty()),
       requestFocus = focusText,
       footer = textFooter,
     )
-    FormSection(title = stringResource(R.string.entry_where_title)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
       ChannelChips(selected = channel.group, onSelected = { onChannelChange(channel.withGroup(it)) })
       CustomChannelCard(
         channel = channel,
@@ -157,10 +170,33 @@ fun EntryForm(
         onOpenPro = onOpenPro,
       )
     }
-    FormSection(title = stringResource(R.string.entry_when_title)) {
-      WhenRow(choice = state.whenChoice, onChoice = { state.whenChoice = it })
-    }
-    saveButton()
+  }
+}
+
+/**
+ * La fila fixa de baix de 14d: la píndola «Quan» (ocupa el que sobra) i la galeta «Desa» de 96 dp. Va fora del que
+ * fa scroll, per sobre del teclat. [saveDescription] és el que llegeix TalkBack a «Desa».
+ */
+@Composable
+fun EntrySaveRow(
+  state: EntryFormState,
+  canSave: Boolean,
+  saveDescription: String,
+  onSave: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    WhenPill(choice = state.whenChoice, onChoice = { state.whenChoice = it }, modifier = Modifier.weight(1f))
+    SaveCookie(
+      onClick = onSave,
+      label = stringResource(R.string.save),
+      contentDescription = saveDescription,
+      enabled = canSave,
+    )
   }
 }
 
@@ -194,7 +230,10 @@ fun entryHint(
     EntryKind.HAPPENED -> stringResource(R.string.entry_hint_note)
   }
 
-/** Selector «Qui»: Jo, la persona (amb el seu avatar) o un apunt. */
+/**
+ * Selector «Qui» (14d): tres formes (Jo en cercle, la persona en trèvol amb les inicials, Apunt en galeta) en un grup
+ * de ràdios. Sense persona, la del mig és un trèvol neutre «Persona» que obre el selector de persones.
+ */
 @Composable
 fun WhoSelector(
   state: EntryFormState,
@@ -203,50 +242,78 @@ fun WhoSelector(
   onPickPerson: (() -> Unit)? = null,
 ) {
   val name = person?.let { firstName(it.name) }
-  ConversesToggleGroup(
-    options =
-      EntryKind.entries.map { kind ->
-        when (kind) {
-          EntryKind.HEARD ->
-            ToggleOption(
-              value = kind,
-              label = name ?: stringResource(R.string.entry_who_person),
-              leading = if (person != null) ({ PersonInitialAvatar(person, size = 26.dp) }) else null,
-              enabled = person != null || onPickPerson != null,
-              contentDescription = person?.name,
-            )
-          else ->
-            ToggleOption(
-              value = kind,
-              label = whoLabel(kind, name.orEmpty()),
-              icon = kind.whoIcon(selected = false),
-              selectedIcon = kind.whoIcon(selected = true),
-            )
-        }
-      },
-    selected = state.kind,
-    onSelect = { kind ->
-      if (kind == EntryKind.HEARD && person == null) {
-        onPickPerson?.invoke()
-      } else {
-        state.kind = kind
-        state.kindTouched = true
+  val colors = Expressive.colors
+  val palette = rememberPersonPalette(person?.color)
+  val groupDescription = stringResource(R.string.entry_who_title)
+  val onSelect = { kind: EntryKind ->
+    if (kind == EntryKind.HEARD && person == null) {
+      onPickPerson?.invoke()
+    } else {
+      state.kind = kind
+      state.kindTouched = true
+    }
+  }
+  Row(
+    modifier = modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = groupDescription },
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    EntryKind.entries.forEach { kind ->
+      val option = Modifier.weight(1f)
+      when (kind) {
+        EntryKind.SAID ->
+          WhoOption(
+            selected = state.kind == kind,
+            onClick = { onSelect(kind) },
+            shape = ExpressiveShapes.Circle,
+            containerColor = colors.ink,
+            contentColor = colors.background,
+            label = whoLabel(kind, name.orEmpty()),
+            modifier = option,
+            pulseTarget = ExpressiveShapes.Cookie9Sided,
+          ) { Icon(Icons.Rounded.Person, contentDescription = null, modifier = Modifier.size(36.dp)) }
+        EntryKind.HEARD ->
+          WhoOption(
+            selected = state.kind == kind && person != null,
+            onClick = { onSelect(kind) },
+            shape = ExpressiveShapes.Clover4Leaf,
+            containerColor = if (person != null) palette.avatar else colors.neutral,
+            contentColor = if (person != null) palette.accent else colors.ink,
+            label = name ?: stringResource(R.string.entry_who_person),
+            modifier = option,
+            enabled = person != null || onPickPerson != null,
+          ) {
+            if (person != null) {
+              Text(initialOf(person.name), style = ExpressiveType.display(26.sp))
+            } else {
+              Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(36.dp))
+            }
+          }
+        EntryKind.HAPPENED ->
+          WhoOption(
+            selected = state.kind == kind,
+            onClick = { onSelect(kind) },
+            shape = ExpressiveShapes.Cookie9Sided,
+            containerColor = colors.neutral,
+            contentColor = colors.ink,
+            label = whoLabel(kind, name.orEmpty()),
+            modifier = option,
+          ) { Icon(Icons.Rounded.EditNote, contentDescription = null, modifier = Modifier.size(36.dp)) }
       }
-    },
-    modifier = modifier,
-    prominent = true,
-  )
+    }
+  }
 }
 
+/** Camp de text de 14d: fons de l'app, radi 32, mínim 150 dp i text de 22 sp (pes 500, interlineat 1,35). */
 @Composable
 fun EntryTextField(
   state: EntryFormState,
   placeholder: String,
   modifier: Modifier = Modifier,
   requestFocus: Boolean = false,
-  /** Va dins del contenidor del camp, sota el text (p. ex. el xip «Enganxa»). */
+  /** Va dins del contenidor del camp, sota el text (p. ex. el botó d'enganxar). */
   footer: @Composable () -> Unit = {},
 ) {
+  val colors = Expressive.colors
   FormTextField(
     value = state.text,
     onValueChange = { state.text = it },
@@ -254,6 +321,16 @@ fun EntryTextField(
     modifier = modifier,
     requestFocus = requestFocus,
     footer = footer,
+    containerColor = colors.background,
+    shape = RoundedCornerShape(32.dp),
+    textStyle =
+      MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 22.sp,
+        fontWeight = FontWeight(500),
+        lineHeight = 1.35.em,
+        color = colors.ink,
+      ),
+    minHeight = 150.dp,
   )
 }
 
@@ -266,22 +343,26 @@ fun FormTextField(
   modifier: Modifier = Modifier,
   requestFocus: Boolean = false,
   footer: @Composable () -> Unit = {},
+  containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+  shape: Shape = RoundedCornerShape(24.dp),
+  textStyle: TextStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+  minHeight: Dp = 120.dp,
 ) {
   val focusRequester = remember { FocusRequester() }
   if (requestFocus) LaunchedEffect(Unit) { focusRequester.requestFocus() }
   Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(24.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    shape = shape,
+    color = containerColor,
   ) {
     Column {
       TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).focusRequester(focusRequester),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
-        placeholder = { Text(placeholder, fontSize = 17.sp) },
-        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = minHeight).focusRequester(focusRequester),
+        textStyle = textStyle,
+        placeholder = { Text(placeholder, fontSize = textStyle.fontSize) },
+        shape = shape,
         colors =
           TextFieldDefaults.colors(
             focusedContainerColor = Color.Transparent,
@@ -311,7 +392,7 @@ fun ChannelChips(
   ) {
     ChannelType.entries.forEach { channel ->
       val isSelected = channel == selected
-      SelectableChip(
+      ExpressiveFilterChip(
         label = channelName(channel),
         selected = isSelected,
         onClick = {

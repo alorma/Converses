@@ -1,6 +1,8 @@
 package com.alorma.contactnotes.ui.entry
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -10,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alorma.contactnotes.data.db.CustomChannelEntity
+import com.alorma.contactnotes.data.db.PersonEntity
 import com.alorma.contactnotes.data.db.color
+import com.alorma.contactnotes.designsystem.expressive.PersonExpressiveTheme
+import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.designsystem.preview.ConversesPreviewTheme
 import com.alorma.contactnotes.designsystem.theme.PersonTheme
 import com.alorma.contactnotes.shared.ChannelType
@@ -241,4 +246,56 @@ internal fun CustomChannelSheetNewPreview() {
 @Composable
 internal fun CustomChannelSheetTakenPreview() {
   CustomChannelSheetPreview(isNew = false, name = "WhatsApp", takenIn = ChannelType.CHAT)
+}
+
+@Composable
+private fun EntryFormSample(
+  person: PersonEntity?,
+  form: EntryFormState,
+) {
+  ConversesPreviewTheme {
+    PersonExpressiveTheme(person?.color) {
+      Surface(color = rememberPersonPalette(person?.color).detailBackground) {
+        Column(
+          modifier = Modifier.padding(16.dp),
+          verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+          EntryForm(
+            state = form,
+            person = person,
+            channel = EntryChannel(Channels.first()),
+            onChannelChange = {},
+            onPickPerson = {},
+            textFooter = { PasteButton(onPasted = {}, expressive = true) },
+          )
+          EntrySaveRow(state = form, canSave = form.canSave, saveDescription = "Save", onSave = {})
+        }
+      }
+    }
+  }
+}
+
+/** El formulari de 14d amb la fila de baix: la persona (Marta) triada a «Qui». */
+@Preview
+@Composable
+internal fun EntryFormPersonPreview() {
+  EntryFormSample(
+    person = PreviewData.marta,
+    form =
+      EntryFormState(
+        kind = EntryKind.HEARD,
+        text = "She can't come on Saturday.",
+        whenChoice = WhenChoice.Stored(PreviewData.formTime),
+      ),
+  )
+}
+
+/** Sense persona: la forma del mig és «Persona» en neutre, i «Desa» desactivada sense text. */
+@Preview
+@Composable
+internal fun EntryFormNoPersonPreview() {
+  EntryFormSample(
+    person = null,
+    form = EntryFormState(whenChoice = WhenChoice.Stored(PreviewData.formTime)),
+  )
 }
