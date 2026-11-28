@@ -171,6 +171,10 @@
     <string name="save_changes">Desa els canvis</string>
     <string name="move_entry_title">Moure a…</string>
     <string name="entry_deleted">Entrada esborrada</string>
+    <string name="entry_who_heard">Ho va dir en %1$s</string>
+    <string name="entry_who_said">Ho vas dir tu</string>
+    <string name="entry_day_at">%1$s, a les %2$s</string>
+    <string name="entry_back_to_person">Torna a %1$s</string>
     <string name="undo">Desfés</string>
     <string name="delete_day_title">Esborrar la conversa d\'aquest dia?</string>
     <string name="delete_button">Esborra</string>

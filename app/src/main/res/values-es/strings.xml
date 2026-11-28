@@ -171,6 +171,10 @@
     <string name="save_changes">Guardar cambios</string>
     <string name="move_entry_title">Mover a…</string>
     <string name="entry_deleted">Entrada borrada</string>
+    <string name="entry_who_heard">Lo dijo %1$s</string>
+    <string name="entry_who_said">Lo dijiste tú</string>
+    <string name="entry_day_at">%1$s, a las %2$s</string>
+    <string name="entry_back_to_person">Volver a %1$s</string>
     <string name="undo">Deshacer</string>
     <string name="delete_day_title">¿Borrar la conversación de este día?</string>
     <string name="delete_button">Borrar</string>

@@ -55,8 +55,9 @@ import com.alorma.contactnotes.ui.people.PeopleListScreenProtectedNewestPreview
 import com.alorma.contactnotes.ui.people.PeopleListScreenTasksPreview
 import com.alorma.contactnotes.ui.person.AvatarColorProvider
 import com.alorma.contactnotes.ui.person.ConfirmDeleteDialogPreview
-import com.alorma.contactnotes.ui.person.EntryActionsDayPreview
-import com.alorma.contactnotes.ui.person.EntryActionsSinglePreview
+import com.alorma.contactnotes.ui.person.EntryScreenHeardPreview
+import com.alorma.contactnotes.ui.person.EntryScreenLongPreview
+import com.alorma.contactnotes.ui.person.EntryScreenNotePreview
 import com.alorma.contactnotes.ui.person.MoveEntryDialogPreview
 import com.alorma.contactnotes.ui.person.PersonDetailExpressiveHugeFontPreview
 import com.alorma.contactnotes.ui.person.PersonDetailExpressiveNeutralPreview
@@ -519,15 +520,22 @@ class ScreensScreenshotTests {
   @ScreenPreviews
   @PreviewTest
   @Composable
-  fun entryActionsSingle() {
-    EntryActionsSinglePreview()
+  fun entryScreen() {
+    EntryScreenHeardPreview()
   }
 
-  @ScreenPreviews
+  @DarkScreenPreviews
   @PreviewTest
   @Composable
-  fun entryActionsDay() {
-    EntryActionsDayPreview()
+  fun entryScreenNoteDark() {
+    EntryScreenNotePreview()
+  }
+
+  @LargeFontScreenPreviews
+  @PreviewTest
+  @Composable
+  fun entryScreenHugeFont() {
+    EntryScreenLongPreview()
   }
 
   @TabletLandscapePreviews
