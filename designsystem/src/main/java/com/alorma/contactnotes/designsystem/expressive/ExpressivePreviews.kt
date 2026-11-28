@@ -2,9 +2,13 @@
 
 package com.alorma.contactnotes.designsystem.expressive
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,11 +32,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alorma.contactnotes.designsystem.components.Avatar
 import com.alorma.contactnotes.designsystem.components.ExpressiveFloatingToolbar
 import com.alorma.contactnotes.designsystem.components.ExpressiveToolbarDestination
 import com.alorma.contactnotes.designsystem.preview.ConversesPreviewSurface
 import com.alorma.contactnotes.designsystem.theme.LocalDynamicSeed
 import com.alorma.contactnotes.shared.AvatarColor
+import com.alorma.contactnotes.shared.AvatarShape
 
 // Previews de les peces expressives amb dades fixes. Els tests de captures de `screenshotTest` les reutilitzen.
 
@@ -316,4 +322,53 @@ internal fun FeaturedCardLongQuotePreview() {
         "or whenever the schedule finally calms down a bit, because honestly this month has been " +
         "completely out of control and I don't want to promise anything I can't keep, you know?",
   )
+}
+
+@Composable
+private fun PersonExpressiveThemeSample(color: AvatarColor?) {
+  ConversesPreviewSurface {
+    PersonExpressiveTheme(color) {
+      val palette = rememberPersonPalette(color)
+      Surface(color = palette.detailBackground) {
+        Column(
+          modifier = Modifier.padding(16.dp).width(320.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Avatar(
+            initials = "MS",
+            shape = AvatarShape.Cookie9Sided,
+            color = color ?: AvatarColor.Sand,
+            size = 200.dp,
+            initialsStyle = ExpressiveType.display(64.sp),
+          )
+          WideTitle(text = "Marta Soler", color = palette.accent)
+          Box(
+            modifier =
+              Modifier
+                .height(64.dp)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.onPrimaryFixedVariant, CircleShape),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text("New entry", color = MaterialTheme.colorScheme.primaryFixed)
+          }
+        }
+      }
+    }
+  }
+}
+
+/** El tema d'una persona (menta) amb l'avatar gran; en clar i fosc segons el `uiMode`. */
+@Preview
+@Composable
+internal fun PersonExpressiveThemePreview() {
+  PersonExpressiveThemeSample(AvatarColor.Mint)
+}
+
+/** El tema d'una persona sense color: la família primary és la tinta. */
+@Preview
+@Composable
+internal fun PersonExpressiveThemeNeutralPreview() {
+  PersonExpressiveThemeSample(null)
 }

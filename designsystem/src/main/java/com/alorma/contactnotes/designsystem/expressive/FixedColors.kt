@@ -1,6 +1,8 @@
 package com.alorma.contactnotes.designsystem.expressive
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.alorma.contactnotes.shared.AvatarColor
 
@@ -17,6 +19,9 @@ data class FixedColors(
 
 /** Família primary del tema base: la tinta neutra (la barra, «Totes», «Edita»). */
 val InkFixed = FixedColors(Color(0xFFE9E5DA), Color(0xFFD3CEC2), Color(0xFF1C1B17), Color(0xFF524D3E))
+
+/** Família primary del tema base en curs: la de [InkFixed] o, amb color dinàmic, la dinàmica. */
+val LocalInkFixed: ProvidableCompositionLocal<FixedColors> = staticCompositionLocalOf { InkFixed }
 
 /** Família secondary: l'accent groc (comptadors, element actiu de la barra). */
 val AccentFixed = FixedColors(Color(0xFFF2E8A6), Color(0xFFDDD185), Color(0xFF1C1B17), Color(0xFF584E00))

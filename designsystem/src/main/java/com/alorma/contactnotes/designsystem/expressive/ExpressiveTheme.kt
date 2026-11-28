@@ -37,6 +37,7 @@ fun ExpressiveTheme(content: @Composable () -> Unit) {
     }
   CompositionLocalProvider(
     LocalExpressiveColors provides colors,
+    LocalInkFixed provides (dynamic?.ink ?: InkFixed),
     LocalAppColorScheme provides colorScheme,
   ) {
     MaterialExpressiveTheme(
