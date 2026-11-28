@@ -61,6 +61,7 @@ import com.alorma.contactnotes.ui.navigation.DetailPanel
 import com.alorma.contactnotes.ui.navigation.EditPersonRoute
 import com.alorma.contactnotes.ui.navigation.EmptyDetailPane
 import com.alorma.contactnotes.ui.navigation.EnterWordsRoute
+import com.alorma.contactnotes.ui.navigation.EntryRoute
 import com.alorma.contactnotes.ui.navigation.FormDialogFrame
 import com.alorma.contactnotes.ui.navigation.FormDialogProperties
 import com.alorma.contactnotes.ui.navigation.OnboardingRoute
@@ -86,6 +87,7 @@ import com.alorma.contactnotes.ui.onboarding.OnboardingScreen
 import com.alorma.contactnotes.ui.paywall.PaywallScreen
 import com.alorma.contactnotes.ui.paywall.ProBenefit
 import com.alorma.contactnotes.ui.people.PeopleListRoute
+import com.alorma.contactnotes.ui.person.EntryDetailRoute
 import com.alorma.contactnotes.ui.person.PersonDetailRoute
 import com.alorma.contactnotes.ui.person.PersonLockedScreen
 import com.alorma.contactnotes.ui.settings.CustomChannelsScreen
@@ -179,7 +181,16 @@ fun AppNavigation(
   val shellNavigation = shellNavigationFor(navigation.backStack, currentScreenWidth(), book = book)
   val quickNote = {
     // Amb una persona oberta al costat, la nota ràpida ja ve amb ella triada (una protegida torna a demanar empremta)
-    val openId = if (twoPane) (navigation.current as? PersonRoute)?.id else null
+    val openId =
+      if (twoPane) {
+        when (val route = navigation.current) {
+          is PersonRoute -> route.id
+          is EntryRoute -> route.personId
+          else -> null
+        }
+      } else {
+        null
+      }
     navigation.navigate(QuickNoteRoute(personId = openId ?: 0L))
   }
 
@@ -221,6 +232,7 @@ fun AppNavigation(
         onOpenPro = { navigation.navigate(PaywallRoute(it)) },
         onNewTask = { navigation.navigate(TaskRoute(personId)) },
         onOpenTask = { navigation.navigate(TaskRoute(personId, it.id)) },
+        onOpenEntry = { navigation.navigate(EntryRoute(personId, it.id)) },
         inPane = twoPane,
         onPersonGone = onPersonGone,
       )
@@ -381,6 +393,17 @@ fun AppNavigation(
               openNewEntry = route.openNewEntry,
               onPersonGone = { navigation.forgetPerson(route.id) },
             )
+          }
+          entry<EntryRoute>(metadata = ListDetailSceneStrategy.detailPane()) { route ->
+            DetailPanel(inPane = twoPane) {
+              EntryDetailRoute(
+                personId = route.personId,
+                entryId = route.entryId,
+                onBack = { navigation.pop() },
+                onOpenPro = { navigation.navigate(PaywallRoute(it)) },
+                onPersonGone = { navigation.forgetPerson(route.personId) },
+              )
+            }
           }
           entry<EditPersonRoute>(metadata = formMetadata) { route ->
             FormDialogFrame(asDialog = formsAsDialogs, secure = secure) {

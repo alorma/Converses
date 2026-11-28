@@ -35,7 +35,7 @@ private fun PersonDetailScreenPreview(
         onNewEntry = {},
         onNewEntryAs = {},
         onEditFocus = {},
-        onEntryMenu = {},
+        onOpenEntry = {},
         onEditPerson = {},
         onExport = {},
         onToggleArchived = {},

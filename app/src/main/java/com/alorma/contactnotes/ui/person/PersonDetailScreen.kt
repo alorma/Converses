@@ -1,6 +1,5 @@
 package com.alorma.contactnotes.ui.person
 
-import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -58,7 +57,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -67,8 +65,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -159,9 +155,6 @@ private fun List<EntryEntity>.toTimelineItems(): List<TimelineItem> {
   }
 }
 
-/** Quina acció d'una entrada està oberta. */
-private enum class EntryAction { None, Menu, Edit, Move, ConfirmDeleteDay }
-
 @Composable
 fun PersonDetailRoute(
   personId: Long,
@@ -171,6 +164,7 @@ fun PersonDetailRoute(
   openNewEntry: Boolean = false,
   onNewTask: () -> Unit = {},
   onOpenTask: (TaskEntity) -> Unit = {},
+  onOpenEntry: (EntryEntity) -> Unit = {},
   /** Pantalla gran: és el panell de detall al costat del llistat, sense fletxa enrere. */
   inPane: Boolean = false,
   /** La persona ja no existeix (esborrada aquí o des d'un altre dispositiu): cal treure-la de la navegació. */
@@ -188,7 +182,6 @@ fun PersonDetailRoute(
   LaunchedEffect(gone) {
     if (gone) currentOnPersonGone()
   }
-  val otherPeople by viewModel.otherPeople.collectAsStateWithLifecycle()
   val trackAction = rememberActionTracker()
 
   val secureWindow: SecureWindow = koinInject()
@@ -208,11 +201,6 @@ fun PersonDetailRoute(
   // Quan s'obre des de l'entrada fantasma, ve amb el «Qui» triat i el focus al text
   var newEntryKind by rememberSaveable { mutableStateOf(EntryKind.SAID) }
   var newEntryFocus by rememberSaveable { mutableStateOf(false) }
-  var actionEntryId by rememberSaveable { mutableStateOf<Long?>(null) }
-  var action by rememberSaveable { mutableStateOf(EntryAction.None) }
-  // Sense acció oberta (el cas habitual) no cal recórrer tota la llista a cada recomposició
-  val actionEntry = actionEntryId?.let { id -> state.entries.firstOrNull { it.id == id } }
-  val clipboard = LocalClipboard.current
   val haptics = rememberConversesHaptics()
   val scope = androidx.compose.runtime.rememberCoroutineScope()
   val snackbarHostState = remember { SnackbarHostState() }
@@ -220,13 +208,6 @@ fun PersonDetailRoute(
   val undoLabel = stringResource(R.string.undo)
   val taskDoneMessage = stringResource(R.string.task_marked_done)
   val isPro = rememberIsPro()
-  var dayCount by remember { mutableIntStateOf(0) }
-  LaunchedEffect(actionEntry?.id) { actionEntry?.let { dayCount = viewModel.countDay(it) } }
-
-  fun closeAction() {
-    action = EntryAction.None
-    actionEntryId = null
-  }
 
   // Snackbar amb «Desfés» durant [UndoWindowMillis]; [onUndo] si l'usuari el toca
   fun showUndo(
@@ -251,6 +232,12 @@ fun PersonDetailRoute(
     }
   }
 
+  // L'entrada esborrada des de la seva pantalla (14c): aquí és on es pot desfer
+  val undoBridge: EntryUndoBridge = koinInject()
+  LaunchedEffect(undoBridge) {
+    undoBridge.deleted.collect { deleted -> showUndo(deletedMessage) { viewModel.restoreEntry(deleted) } }
+  }
+
   PersonExpressiveTheme(person.color) {
     PersonDetailScreen(
       state = state,
@@ -269,11 +256,7 @@ fun PersonDetailRoute(
         trackAction(Actions.EntrySheetOpened(EntryMode.NEW_AS))
       },
       onEditFocus = { onEdit(it) },
-      onEntryMenu = { entry ->
-        actionEntryId = entry.id
-        action = EntryAction.Menu
-        trackAction(Actions.EntryMenuOpened())
-      },
+      onOpenEntry = onOpenEntry,
       onEditPerson = { onEdit(null) },
       onExport = {
         viewModel.export()
@@ -311,77 +294,6 @@ fun PersonDetailRoute(
         },
       )
     }
-
-    if (actionEntry != null) {
-      when (action) {
-        EntryAction.Menu ->
-          EntryActionsSheet(
-            entry = actionEntry,
-            firstName = firstName(person.name),
-            channel = entryChannelName(actionEntry, state.customChannelNames),
-            dayCount = dayCount,
-            onDismiss = ::closeAction,
-            onEdit = {
-              action = EntryAction.Edit
-              trackAction(Actions.EntrySheetOpened(EntryMode.EDIT))
-            },
-            onCopy = {
-              haptics.confirm()
-              trackAction(Actions.EntryCopied())
-              scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(person.name, actionEntry.text))) }
-              closeAction()
-            },
-            onMove = { action = EntryAction.Move },
-            onDelete = {
-              val deleted = actionEntry
-              haptics.confirm()
-              viewModel.deleteEntry(deleted)
-              closeAction()
-              showUndo(deletedMessage) { viewModel.restoreEntry(deleted) }
-            },
-            onDeleteDay = { action = EntryAction.ConfirmDeleteDay },
-          )
-        EntryAction.Edit ->
-          NewEntrySheet(
-            person = person,
-            defaultChannel = null,
-            initial = actionEntry,
-            onDismiss = ::closeAction,
-            onOpenPro = { onOpenPro(ProBenefit.Channels) },
-            onSave = { kind, channel, text, at ->
-              viewModel.updateEntry(actionEntry, kind, channel, text, at)
-              closeAction()
-            },
-          )
-        EntryAction.Move ->
-          MoveEntryDialog(
-            people = otherPeople,
-            onDismiss = ::closeAction,
-            onSelect = {
-              haptics.confirm()
-              viewModel.moveEntry(actionEntry, it.id)
-              closeAction()
-            },
-          )
-        EntryAction.ConfirmDeleteDay ->
-          ConfirmDeleteDialog(
-            title = stringResource(R.string.delete_day_title),
-            text =
-              pluralStringResource(
-                R.plurals.entry_delete_day_summary,
-                dayCount,
-                dayCount,
-                channelName(actionEntry.channelType),
-              ),
-            onDismiss = ::closeAction,
-            onConfirm = {
-              viewModel.deleteDay(actionEntry)
-              closeAction()
-            },
-          )
-        EntryAction.None -> Unit
-      }
-    }
   }
 }
 
@@ -393,7 +305,7 @@ fun PersonDetailScreen(
   onNewEntry: () -> Unit,
   onNewEntryAs: (EntryKind) -> Unit,
   onEditFocus: (EditFocus) -> Unit,
-  onEntryMenu: (EntryEntity) -> Unit,
+  onOpenEntry: (EntryEntity) -> Unit,
   onEditPerson: () -> Unit,
   onExport: () -> Unit,
   onToggleArchived: () -> Unit,
@@ -640,7 +552,7 @@ fun PersonDetailScreen(
                   },
                 overline = listOf(who, time, channel).joinToString(" · ") { it.uppercase() },
                 text = entry.text,
-                onClick = { onEntryMenu(entry) },
+                onClick = { onOpenEntry(entry) },
                 description =
                   stringResource(
                     R.string.entry_description,
