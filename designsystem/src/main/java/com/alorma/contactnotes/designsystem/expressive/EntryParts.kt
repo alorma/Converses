@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -92,9 +94,48 @@ fun EntryActionGrid(
   actions: List<EntryGridAction>,
   palette: PersonPalette,
   modifier: Modifier = Modifier,
+  /** Panell de la tauleta: una sola fila de 64 dp (Edita en píndola i els quatre rodons de 56 dp). */
+  compact: Boolean = false,
 ) {
   require(actions.size == 4) { "The grid has exactly four round actions" }
   val gap = 10.dp
+  if (compact) {
+    Row(
+      modifier = modifier.fillMaxWidth().heightIn(min = 64.dp).height(IntrinsicSize.Min),
+      horizontalArrangement = Arrangement.spacedBy(gap),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Button(
+        onClick = onPrimary,
+        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+        colors =
+          ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+          ),
+      ) {
+        Icon(primaryIcon, contentDescription = null, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(primaryLabel, style = MaterialTheme.typography.titleMedium)
+      }
+      actions.forEach { action ->
+        FilledIconButton(
+          onClick = action.onClick,
+          enabled = action.enabled,
+          modifier = Modifier.size(56.dp),
+          shape = CircleShape,
+          colors =
+            IconButtonDefaults.filledIconButtonColors(
+              containerColor = palette.surface,
+              contentColor = palette.accent,
+            ),
+        ) {
+          Icon(action.icon, contentDescription = action.description)
+        }
+      }
+    }
+    return
+  }
   Row(
     modifier = modifier.fillMaxWidth().heightIn(min = 236.dp).height(IntrinsicSize.Min),
     horizontalArrangement = Arrangement.spacedBy(gap),

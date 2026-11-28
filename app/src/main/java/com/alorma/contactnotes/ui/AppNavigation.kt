@@ -407,6 +407,7 @@ fun AppNavigation(
                 onEntryGone = { navigation.dismiss(route) },
                 onOpenPro = { navigation.navigate(PaywallRoute(it)) },
                 onPersonGone = { navigation.forgetPerson(route.personId) },
+                inPane = twoPane,
               )
             }
           }

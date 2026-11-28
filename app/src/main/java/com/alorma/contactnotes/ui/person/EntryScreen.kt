@@ -99,6 +99,7 @@ fun EntryDetailRoute(
   onEntryGone: () -> Unit,
   onOpenPro: (ProBenefit) -> Unit,
   onPersonGone: () -> Unit,
+  inPane: Boolean = false,
   viewModel: PersonDetailViewModel = koinViewModel(key = "entry-$personId", parameters = { parametersOf(personId) }),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -155,6 +156,7 @@ fun EntryDetailRoute(
       customChannelName = customChannelName,
       dayCount = dayCount,
       now = now,
+      inPane = inPane,
       onBack = onBack,
       onEdit = {
         dialog = EntryDialog.Edit
@@ -243,6 +245,8 @@ fun EntryScreen(
   onMove: () -> Unit,
   onDeleteDay: () -> Unit,
   onDelete: () -> Unit,
+  /** Panell de detall d.una pantalla gran: les accions van en una sola fila compacta. */
+  inPane: Boolean = false,
 ) {
   val palette = rememberPersonPalette(person.color)
   val locale = LocalConfiguration.current.locales[0]
@@ -339,6 +343,7 @@ fun EntryScreen(
             EntryGridAction(Icons.Rounded.Delete, stringResource(R.string.entry_delete), onClick = onDelete),
           ),
         palette = palette,
+        compact = inPane,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
       )
     }

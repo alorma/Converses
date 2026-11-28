@@ -540,8 +540,18 @@ internal fun EntryActionGridNeutralPreview() {
   EntryActionGridSample(null)
 }
 
+/** La graella compacta del panell de la tauleta: una sola fila. */
+@Preview
 @Composable
-private fun EntryActionGridSample(color: AvatarColor?) {
+internal fun EntryActionGridCompactPreview() {
+  EntryActionGridSample(AvatarColor.Mint, compact = true)
+}
+
+@Composable
+private fun EntryActionGridSample(
+  color: AvatarColor?,
+  compact: Boolean = false,
+) {
   ConversesPreviewSurface {
     PersonExpressiveTheme(color) {
       val palette = rememberPersonPalette(color)
@@ -558,6 +568,7 @@ private fun EntryActionGridSample(color: AvatarColor?) {
               EntryGridAction(Icons.Outlined.Delete, "Delete", onClick = {}),
             ),
           palette = palette,
+          compact = compact,
           modifier = Modifier.padding(16.dp).width(360.dp),
         )
       }

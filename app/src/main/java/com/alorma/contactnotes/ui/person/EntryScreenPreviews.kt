@@ -1,6 +1,7 @@
 package com.alorma.contactnotes.ui.person
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.alorma.contactnotes.data.db.EntryEntity
 import com.alorma.contactnotes.data.db.PersonEntity
@@ -18,6 +19,7 @@ private fun EntryScreenPreview(
   person: PersonEntity = PreviewData.marta,
   customChannelName: String? = null,
   dayCount: Int = 3,
+  inPane: Boolean = false,
 ) {
   ConversesPreviewTheme {
     PersonExpressiveTheme(person.color) {
@@ -34,6 +36,7 @@ private fun EntryScreenPreview(
         onMove = {},
         onDeleteDay = {},
         onDelete = {},
+        inPane = inPane,
       )
     }
   }
@@ -56,6 +59,11 @@ internal fun EntryScreenSaidPreview() = EntryScreenPreview(saidEntry, dayCount =
 @PreviewLightDark
 @Composable
 internal fun EntryScreenNotePreview() = EntryScreenPreview(noteEntry)
+
+/** Panell de la tauleta: les accions en una sola fila. */
+@Preview(widthDp = 560, heightDp = 700)
+@Composable
+internal fun EntryScreenPanePreview() = EntryScreenPreview(heardEntry, customChannelName = "Signal", inPane = true)
 
 /** Nom i text llargs: pensat per veure'l amb la lletra al doble. */
 @PreviewLightDark
