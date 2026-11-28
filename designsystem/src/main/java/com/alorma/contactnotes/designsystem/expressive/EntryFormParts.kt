@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -114,11 +115,12 @@ fun WhoOption(
     Text(
       text = label,
       style = MaterialTheme.typography.labelLarge,
-      autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 15.sp),
+      autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp),
       fontWeight = FontWeight(if (selected) 800 else 600),
       color = if (selected) colors.ink else colors.inkSecondary,
       textAlign = TextAlign.Center,
-      maxLines = 2,
+      maxLines = 1,
+      softWrap = false,
       overflow = TextOverflow.Ellipsis,
     )
     Spacer(Modifier.height(4.dp))
@@ -230,10 +232,11 @@ fun SaveCookie(
       Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(32.dp))
       Text(
         label,
+        modifier = Modifier.widthIn(max = 68.dp),
         fontWeight = FontWeight(800),
         maxLines = 1,
         softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),
       )
     }
   }
