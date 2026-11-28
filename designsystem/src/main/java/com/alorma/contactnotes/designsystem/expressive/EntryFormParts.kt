@@ -7,10 +7,12 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -92,14 +94,19 @@ fun WhoOption(
         modifier =
           Modifier
             .size(size)
-            .indication(interactionSource, ripple())
             .clearAndSetSemantics {},
         shape = morphShape,
         color = containerColor,
         contentColor = contentColor,
       ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-          content()
+        // El ripple va dins del Surface perquè quedi retallat per la forma
+        Box(
+          modifier = Modifier.fillMaxSize().indication(interactionSource, ripple()),
+          contentAlignment = Alignment.Center,
+        ) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            content()
+          }
         }
       }
     }
