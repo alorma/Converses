@@ -172,7 +172,7 @@
     <string name="save_changes">Save changes</string>
     <string name="move_entry_title">Move to…</string>
     <string name="entry_deleted">Entry deleted</string>
-    <string name="entry_who_heard">%1$s said it</string>
+    <string name="entry_who_heard">%1$s said:</string>
     <string name="entry_who_said">You said it</string>
     <string name="entry_day_at">%1$s, at %2$s</string>
     <string name="entry_back_to_person">Back to %1$s</string>
