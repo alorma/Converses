@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,12 +81,15 @@ fun TasksSection(
   val locale = LocalConfiguration.current.locales[0]
   var doneExpanded by rememberSaveable { mutableStateOf(initialDoneExpanded) }
   Column(modifier = modifier.padding(top = 24.dp)) {
-    Row(
+    // FlowRow: amb la lletra gran «Nova tasca» baixa a sota del títol en lloc de partir-lo a mitja paraula
+    FlowRow(
       modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp),
-      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+      itemVerticalAlignment = Alignment.CenterVertically,
     ) {
       Row(
-        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { heading() },
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
