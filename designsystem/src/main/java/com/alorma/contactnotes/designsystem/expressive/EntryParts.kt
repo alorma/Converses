@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,7 +35,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Rajola d'informació de la pantalla de l'entrada («QUAN», «ON»): [overline] petit en l'accent, [value] gran en una
- * fila de 48 dp (s'encongeix de 44 a 24 sp perquè no es talli) i, si n'hi ha, [supporting] a sota.
+ * fila de 48 dp (s'encongeix de 44 a 16 sp i, si cal, passa a dues línies: mai es talla) i, si n'hi ha, [supporting] a sota.
  */
 @Composable
 fun EntryInfoTile(
@@ -49,13 +53,16 @@ fun EntryInfoTile(
   ) {
     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       Text(overline, style = ExpressiveType.overline, color = palette.accent)
+      // Primer s.encongeix en una línia (fins a 16 sp); només si ni així hi cap, passa a dues. Mai es talla amb «…»
+      var wrap by remember(value) { mutableStateOf(false) }
       Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
           text = value,
           style = ExpressiveType.display(44.sp),
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 44.sp),
+          maxLines = if (wrap) 2 else 1,
+          overflow = TextOverflow.Clip,
+          onTextLayout = { if (!wrap && it.hasVisualOverflow) wrap = true },
+          autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 44.sp),
         )
       }
       if (supporting != null) {
