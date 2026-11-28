@@ -58,6 +58,8 @@ import com.alorma.contactnotes.ui.person.ConfirmDeleteDialogPreview
 import com.alorma.contactnotes.ui.person.EntryActionsDayPreview
 import com.alorma.contactnotes.ui.person.EntryActionsSinglePreview
 import com.alorma.contactnotes.ui.person.MoveEntryDialogPreview
+import com.alorma.contactnotes.ui.person.PersonDetailExpressiveHugeFontPreview
+import com.alorma.contactnotes.ui.person.PersonDetailExpressiveNeutralPreview
 import com.alorma.contactnotes.ui.person.PersonDetailScreenCustomChannelPreview
 import com.alorma.contactnotes.ui.person.PersonDetailScreenEmptyPreview
 import com.alorma.contactnotes.ui.person.PersonDetailScreenFilteredEmptyPreview
@@ -106,6 +108,16 @@ annotation class ScreenPreviews
   uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL,
 )
 annotation class TallScreenPreviews
+
+/** Només en fosc, per a les captures que ja són específiques del mode. */
+@Preview(
+  name = "Dark",
+  locale = "en",
+  widthDp = 411,
+  heightDp = 891,
+  uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL,
+)
+annotation class DarkScreenPreviews
 
 /** Font gran, per veure que els textos no es tallen. Només en clar i en anglès. */
 @Preview(name = "FontScale2", locale = "en", widthDp = 411, heightDp = 891, fontScale = 2f)
@@ -260,6 +272,20 @@ class ScreensScreenshotTests {
   @Composable
   fun personDetailLoaded() {
     PersonDetailScreenLoadedPreview()
+  }
+
+  @LargeFontScreenPreviews
+  @PreviewTest
+  @Composable
+  fun personDetailExpressiveHugeFont() {
+    PersonDetailExpressiveHugeFontPreview()
+  }
+
+  @DarkScreenPreviews
+  @PreviewTest
+  @Composable
+  fun personDetailExpressiveNeutralDark() {
+    PersonDetailExpressiveNeutralPreview()
   }
 
   @ScreenPreviews

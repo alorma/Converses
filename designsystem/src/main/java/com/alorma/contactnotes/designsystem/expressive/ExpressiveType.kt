@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
@@ -70,12 +71,14 @@ fun WideTitle(
   maxSize: TextUnit = 44.sp,
   minSize: TextUnit = 28.sp,
   maxLines: Int = 2,
+  textAlign: TextAlign? = null,
 ) {
   Text(
     text = text,
     modifier = modifier.semantics { heading() },
     color = color,
     style = ExpressiveType.display(maxSize),
+    textAlign = textAlign,
     maxLines = maxLines,
     overflow = TextOverflow.Ellipsis,
     autoSize = TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = maxSize),

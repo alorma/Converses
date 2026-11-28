@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.alorma.contactnotes.data.db.color
+import com.alorma.contactnotes.designsystem.expressive.PersonExpressiveTheme
 import com.alorma.contactnotes.designsystem.preview.ConversesPreviewTheme
 import com.alorma.contactnotes.designsystem.theme.PersonTheme
 import com.alorma.contactnotes.shared.AvatarColor
@@ -26,11 +27,9 @@ private fun PersonDetailScreenPreview(
   inPane: Boolean = false,
 ) {
   ConversesPreviewTheme {
-    PersonTheme(state.person?.color) {
+    PersonExpressiveTheme(state.person?.color) {
       PersonDetailScreen(
         state = state,
-        menuExpanded = false,
-        onMenuExpandedChange = {},
         onBack = {},
         onKindToggled = {},
         onNewEntry = {},
@@ -253,4 +252,23 @@ internal fun TasksSectionDonePreview() {
       }
     }
   }
+}
+
+/** Nom molt llarg: es redueix a dues línies sense tallar-se; pensat per veure'l amb la lletra al doble. */
+@Preview
+@Composable
+internal fun PersonDetailExpressiveHugeFontPreview() {
+  PersonDetailScreenPreview(
+    martaWithFactsState.copy(
+      person = PreviewData.marta.copy(name = "Maria Montserrat Puig i Ferrer", alias = null),
+    ),
+    isPro = true,
+  )
+}
+
+/** Persona sense color (tema neutre); pensat per veure'l en fosc. */
+@Preview
+@Composable
+internal fun PersonDetailExpressiveNeutralPreview() {
+  PersonDetailScreenPreview(martaWithFactsState.copy(person = PreviewData.marta.copy(avatarColor = null)))
 }

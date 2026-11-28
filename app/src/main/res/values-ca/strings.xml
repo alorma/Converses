@@ -302,6 +302,11 @@
     <string name="custom_channel_delete_body">Les seves entrades es quedaran a %s.</string>
     <!-- Tasques (Pro) -->
     <string name="task_new">Nova tasca</string>
+    <string name="task_new_pro">Nova tasca, Pro</string>
+    <plurals name="who_count_description">
+        <item quantity="one">%1$s, %2$d entrada</item>
+        <item quantity="other">%1$s, %2$d entrades</item>
+    </plurals>
     <string name="task_edit">Edita la tasca</string>
     <string name="task_text_hint">Què has de fer?</string>
     <string name="task_no_date">Sense data</string>

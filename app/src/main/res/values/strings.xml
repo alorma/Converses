@@ -303,6 +303,11 @@
     <string name="custom_channel_delete_body">Its entries will stay in %s.</string>
     <!-- Tasques (Pro) -->
     <string name="task_new">New task</string>
+    <string name="task_new_pro">New task, Pro</string>
+    <plurals name="who_count_description">
+        <item quantity="one">%1$s, %2$d entry</item>
+        <item quantity="other">%1$s, %2$d entries</item>
+    </plurals>
     <string name="task_edit">Edit task</string>
     <string name="task_text_hint">What do you need to do?</string>
     <string name="task_no_date">No date</string>
