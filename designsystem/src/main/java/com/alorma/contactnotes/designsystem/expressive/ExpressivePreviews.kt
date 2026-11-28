@@ -372,3 +372,85 @@ internal fun PersonExpressiveThemePreview() {
 internal fun PersonExpressiveThemeNeutralPreview() {
   PersonExpressiveThemeSample(null)
 }
+
+@Composable
+private fun DetailPartsSurface(content: @Composable () -> Unit) {
+  ConversesPreviewSurface {
+    PersonExpressiveTheme(AvatarColor.Mint) {
+      val palette = rememberPersonPalette(AvatarColor.Mint)
+      Surface(color = palette.detailBackground) {
+        Column(modifier = Modifier.padding(16.dp).width(360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          content()
+        }
+      }
+    }
+  }
+}
+
+/** Les tres rajoles de recompte: marcades, una desmarcada i números de tres xifres. */
+@Preview
+@Composable
+internal fun CountTilesPreview() {
+  DetailPartsSurface {
+    val accent = rememberPersonPalette(AvatarColor.Mint).accent
+    CountTiles(
+      tiles =
+        listOf(
+          CountTile("Me", 9, true, "Me, 9 entries"),
+          CountTile("Marta", 14, true, "Marta, 14 entries"),
+          CountTile("Notes", 3, true, "Notes, 3 entries"),
+        ),
+      onToggle = {},
+      accent = accent,
+    )
+    CountTiles(
+      tiles =
+        listOf(
+          CountTile("Me", 9, true, "Me, 9 entries"),
+          CountTile("Marta", 14, false, "Marta, 14 entries"),
+          CountTile("Notes", 3, true, "Notes, 3 entries"),
+        ),
+      onToggle = {},
+      accent = accent,
+    )
+    CountTiles(
+      tiles =
+        listOf(
+          CountTile("Me", 128, true, "Me, 128 entries"),
+          CountTile("Marta", 342, true, "Marta, 342 entries"),
+          CountTile("Notes", 105, false, "Notes, 105 entries"),
+        ),
+      onToggle = {},
+      accent = accent,
+    )
+  }
+}
+
+@Preview
+@Composable
+internal fun ChannelPillPreview() {
+  DetailPartsSurface {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      ChannelPill("WhatsApp", Icons.Outlined.ChatBubbleOutline)
+      ChannelPill("In person", Icons.Outlined.Groups)
+    }
+  }
+}
+
+/** La línia de dades: plegada, desplegada i amb una sola dada curta. */
+@Preview
+@Composable
+internal fun FactsLinePreview() {
+  DetailPartsSurface {
+    val facts =
+      listOf(
+        FactLine("Birthday", "12 March"),
+        FactLine("Works at", "Acme Industrial Supplies"),
+        FactLine("City", "Barcelona"),
+        FactLine("Likes", "Climbing and long walks on the beach"),
+      )
+    FactsLine(facts, expanded = false, onToggle = {}, toggleDescription = "Show all")
+    FactsLine(facts, expanded = true, onToggle = {}, toggleDescription = "Show less")
+    FactsLine(facts.take(1), expanded = false, onToggle = {}, toggleDescription = "Show all")
+  }
+}
