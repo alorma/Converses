@@ -413,10 +413,7 @@ fun PersonDetailScreen(
   val listState = rememberLazyListState()
   // «Nova entrada» surt com a FAB quan la fila d'accions ja no es veu
   val showFab by remember {
-    derivedStateOf {
-      listState.firstVisibleItemIndex > ActionsItemIndex &&
-        listState.layoutInfo.visibleItemsInfo.none { it.key == "actions" }
-    }
+    derivedStateOf { listState.firstVisibleItemIndex > ActionsItemIndex }
   }
   val reduceMotion = rememberReduceMotion()
   BoxWithConstraints {
@@ -659,12 +656,12 @@ fun PersonDetailScreen(
       } else {
         LazyColumn(
           state = listState,
-          modifier = Modifier.fillMaxSize(),
+          // Comença sota la barra (no hi passa per sota) i així la fila d'accions surt de la llista en fer scroll
+          modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
           contentPadding =
             PaddingValues(
               start = ScreenMargin,
               end = ScreenMargin,
-              top = padding.calculateTopPadding(),
               bottom = 96.dp + padding.calculateBottomPadding(),
             ),
         ) {
