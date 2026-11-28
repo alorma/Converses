@@ -3,10 +3,8 @@ package com.alorma.contactnotes.ui.entry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -34,7 +31,7 @@ import com.alorma.contactnotes.data.db.PersonEntity
 import com.alorma.contactnotes.data.db.color
 import com.alorma.contactnotes.data.db.shape
 import com.alorma.contactnotes.designsystem.components.Avatar
-import com.alorma.contactnotes.designsystem.components.ConversesSaveButton
+import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.designsystem.theme.SheetTitleStyle
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
@@ -60,7 +57,7 @@ fun NewEntrySheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = rememberPersonPalette(person.color).detailBackground,
   ) {
     NewEntrySheetContent(
       person = person,
@@ -128,18 +125,13 @@ fun NewEntrySheetContent(
         focusText = focusText,
       )
     }
-    // El botó queda fix a baix, fora del que es desplaça, perquè el teclat no el tapi
-    ConversesSaveButton(
-      onClick = onSave,
-      enabled = form.canSave,
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(56.dp),
-    ) {
-      Icon(Icons.Rounded.Check, contentDescription = null)
-      Spacer(Modifier.padding(horizontal = 4.dp))
-      Text(
-        stringResource(if (isNew) R.string.save_to_timeline else R.string.save_changes),
-        style = MaterialTheme.typography.titleMedium,
-      )
-    }
+    // La fila de baix queda fixa, fora del que es desplaça, perquè el teclat no la tapi
+    EntrySaveRow(
+      state = form,
+      canSave = form.canSave,
+      saveDescription = stringResource(if (isNew) R.string.save_to_timeline else R.string.save_changes),
+      onSave = onSave,
+      modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+    )
   }
 }
