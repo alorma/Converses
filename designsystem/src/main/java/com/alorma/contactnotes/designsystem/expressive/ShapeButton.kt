@@ -2,6 +2,7 @@
 
 package com.alorma.contactnotes.designsystem.expressive
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
@@ -16,12 +17,16 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,9 +63,6 @@ fun ShapeButton(
   /** Mida de la icona; si és `null`, la dels tokens segons [size]. */
   iconSize: Dp? = null,
 ) {
-  val interactionSource = remember { MutableInteractionSource() }
-  val pressed by interactionSource.collectIsPressedAsState()
-  val morphShape = rememberMorphToCircle(shape, active = pressed || selected == true)
   val resolvedIconSize =
     iconSize
       ?: when {
@@ -68,6 +70,38 @@ fun ShapeButton(
         size <= 80.dp -> IconButtonDefaults.largeIconSize
         else -> IconButtonDefaults.extraLargeIconSize
       }
+  ShapeButton(
+    onClick = onClick,
+    shape = shape,
+    size = size,
+    containerColor = containerColor,
+    contentColor = contentColor,
+    contentDescription = contentDescription,
+    modifier = modifier,
+    enabled = enabled,
+    selected = selected,
+  ) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(resolvedIconSize))
+  }
+}
+
+/** Com [ShapeButton] amb icona, però amb una ranura de [content] lliure (p. ex. icona i text de «Desa»). */
+@Composable
+fun ShapeButton(
+  onClick: () -> Unit,
+  shape: RoundedPolygon,
+  size: Dp,
+  containerColor: Color,
+  contentColor: Color,
+  contentDescription: String?,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  selected: Boolean? = null,
+  content: @Composable () -> Unit,
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+  val pressed by interactionSource.collectIsPressedAsState()
+  val morphShape = rememberMorphToCircle(shape, active = pressed || selected == true)
 
   // L'àrea tàctil exterior (>= 48 dp) té el clic i la semàntica; el botó de Material és només la part visible.
   Box(
@@ -97,8 +131,45 @@ fun ShapeButton(
           contentColor = contentColor,
         ),
       interactionSource = interactionSource,
-      content = { Icon(icon, contentDescription = null, modifier = Modifier.size(resolvedIconSize)) },
+      content = { content() },
     )
+  }
+}
+
+/**
+ * Forma que fa un pols de [shape] cap a [target] (anada i tornada, amb el `fastSpatialSpec` del tema) cada cop que
+ * canvia [trigger] a un valor no nul (no a la primera composició), i un morph cap al cercle mentre [pressed].
+ * Amb les animacions del sistema desactivades ([rememberReduceMotion]) no es mou.
+ */
+@Composable
+internal fun rememberMorphPulse(
+  shape: RoundedPolygon,
+  target: RoundedPolygon,
+  trigger: Any?,
+  pressed: Boolean,
+): Shape {
+  val reduceMotion = rememberReduceMotion()
+  val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+  val pulse = remember { Animatable(0f) }
+  var first by remember { mutableStateOf(true) }
+  LaunchedEffect(trigger) {
+    if (!first && trigger != null && !reduceMotion) {
+      pulse.animateTo(1f, spec)
+      pulse.animateTo(0f, spec)
+    }
+    first = false
+  }
+  val pressProgress by animateFloatAsState(
+    targetValue = if (pressed && !reduceMotion) 1f else 0f,
+    animationSpec = spec,
+    label = "shapePress",
+  )
+  val pulseMorph = remember(shape, target) { Morph(shape.normalized(), target.normalized()) }
+  val pressMorph = remember(shape) { Morph(shape.normalized(), ExpressiveShapes.Circle.normalized()) }
+  return if (pressProgress > 0f) {
+    MorphShape(pressMorph, pressProgress.coerceIn(0f, 1f))
+  } else {
+    MorphShape(pulseMorph, pulse.value.coerceIn(0f, 1f))
   }
 }
 

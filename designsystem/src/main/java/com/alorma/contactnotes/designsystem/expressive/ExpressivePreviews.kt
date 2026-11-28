@@ -19,12 +19,16 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -571,6 +575,98 @@ private fun EntryActionGridSample(
           compact = compact,
           modifier = Modifier.padding(16.dp).width(360.dp),
         )
+      }
+    }
+  }
+}
+
+/** El selector Qui de 14d: Jo triada, la persona amb inicials i Apunt, en 360 dp. */
+@Preview
+@Composable
+internal fun WhoOptionsPreview() {
+  ConversesPreviewSurface {
+    PersonExpressiveTheme(AvatarColor.Mint) {
+      val palette = rememberPersonPalette(AvatarColor.Mint)
+      val colors = Expressive.colors
+      Surface(color = palette.detailBackground) {
+        Row(
+          modifier = Modifier.padding(16.dp).width(360.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          WhoOption(
+            selected = true,
+            onClick = {},
+            shape = ExpressiveShapes.Circle,
+            containerColor = colors.ink,
+            contentColor = colors.background,
+            label = "Me",
+            modifier = Modifier.weight(1f),
+            pulseTarget = ExpressiveShapes.Cookie9Sided,
+          ) { Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(36.dp)) }
+          WhoOption(
+            selected = false,
+            onClick = {},
+            shape = ExpressiveShapes.Clover4Leaf,
+            containerColor = palette.avatar,
+            contentColor = palette.accent,
+            label = "Maximilià",
+            modifier = Modifier.weight(1f),
+          ) { Text("MP", style = ExpressiveType.display(26.sp)) }
+          WhoOption(
+            selected = false,
+            onClick = {},
+            shape = ExpressiveShapes.Cookie9Sided,
+            containerColor = colors.neutral,
+            contentColor = colors.ink,
+            label = "Note",
+            modifier = Modifier.weight(1f),
+          ) { Icon(Icons.Outlined.EditNote, contentDescription = null, modifier = Modifier.size(36.dp)) }
+        }
+      }
+    }
+  }
+}
+
+@Preview
+@Composable
+internal fun ExpressiveFilterChipPreview() {
+  ConversesPreviewSurface {
+    ExpressiveTheme {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ExpressiveFilterChip(label = "Chat", selected = true, onClick = {})
+        ExpressiveFilterChip(label = "In person", selected = false, onClick = {})
+      }
+    }
+  }
+}
+
+@Preview
+@Composable
+internal fun InfoPillPreview() {
+  ConversesPreviewSurface {
+    ExpressiveTheme {
+      Column(modifier = Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        InfoPill(Icons.Outlined.Schedule, "Now", "Thu 27 Nov, 16:20", onClick = {}, contentDescription = "When")
+        InfoPill(
+          Icons.Outlined.Schedule,
+          "Thursday 27 November 2026",
+          "16:20",
+          onClick = {},
+          contentDescription = "When",
+        )
+      }
+    }
+  }
+}
+
+@Preview
+@Composable
+internal fun SaveCookiePreview() {
+  ConversesPreviewSurface {
+    ExpressiveTheme {
+      Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        SaveCookie(onClick = {}, label = "Save", contentDescription = "Save", enabled = true)
+        SaveCookie(onClick = {}, label = "Save", contentDescription = "Save", enabled = false)
       }
     }
   }
