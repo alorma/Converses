@@ -228,4 +228,16 @@ class TopLevelBackStackTest {
 
     assertEquals(listOf<NavKey>(PeopleRoute), stack.backStack)
   }
+
+  @Test
+  fun `dismissing an entry route removes only that route`() {
+    val stack = stackOf()
+    stack.navigate(PersonRoute(1))
+    stack.navigate(EntryRoute(1, 5))
+    stack.navigate(QuickNoteRoute(1))
+
+    stack.dismiss(EntryRoute(1, 5))
+
+    assertEquals(listOf<NavKey>(PeopleRoute, PersonRoute(1), QuickNoteRoute(1)), stack.backStack)
+  }
 }

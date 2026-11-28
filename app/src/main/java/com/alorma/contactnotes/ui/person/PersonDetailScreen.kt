@@ -234,8 +234,8 @@ fun PersonDetailRoute(
 
   // L'entrada esborrada des de la seva pantalla (14c): aquí és on es pot desfer
   val undoBridge: EntryUndoBridge = koinInject()
-  LaunchedEffect(undoBridge) {
-    undoBridge.deleted.collect { deleted -> showUndo(deletedMessage) { viewModel.restoreEntry(deleted) } }
+  LaunchedEffect(undoBridge, personId) {
+    undoBridge.deleted(personId).collect { deleted -> showUndo(deletedMessage) { viewModel.restoreEntry(deleted) } }
   }
 
   PersonExpressiveTheme(person.color) {

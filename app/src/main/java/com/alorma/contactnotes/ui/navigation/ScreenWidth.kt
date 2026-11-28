@@ -82,7 +82,8 @@ fun shellNavigationFor(
   }
   val screen = backStack.lastOrNull { !it.isFormRoute() }
   if (book) {
-    val listVisible = screen is TopLevelRoute || screen is PersonRoute || screen is PersonLockedRoute
+    val listVisible =
+      screen is TopLevelRoute || screen is PersonRoute || screen is PersonLockedRoute || screen is EntryRoute
     return if (listVisible) ShellNavigation.FloatingBar else ShellNavigation.None
   }
   return if (screen == null || screen is OnboardingRoute) ShellNavigation.None else ShellNavigation.Rail

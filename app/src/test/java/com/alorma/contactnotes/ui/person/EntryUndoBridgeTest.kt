@@ -5,6 +5,7 @@ import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,7 +26,17 @@ class EntryUndoBridgeTest {
       val bridge = EntryUndoBridge()
       bridge.post(entry(5))
 
-      assertEquals(5L, bridge.deleted.first().id)
+      assertEquals(5L, bridge.deleted(1).first().id)
+    }
+
+  @Test
+  fun `another person does not consume the entry`() =
+    runTest {
+      val bridge = EntryUndoBridge()
+      bridge.post(entry(5))
+
+      assertEquals(null, withTimeoutOrNull(1_000) { bridge.deleted(2).first() })
+      assertEquals(5L, bridge.deleted(1).first().id)
     }
 
   @Test
@@ -35,7 +46,7 @@ class EntryUndoBridgeTest {
       bridge.post(entry(5))
       bridge.post(entry(6))
 
-      assertEquals(5L, bridge.deleted.first().id)
-      assertEquals(6L, bridge.deleted.first().id)
+      assertEquals(5L, bridge.deleted(1).first().id)
+      assertEquals(6L, bridge.deleted(1).first().id)
     }
 }

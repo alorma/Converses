@@ -232,7 +232,11 @@ fun AppNavigation(
         onOpenPro = { navigation.navigate(PaywallRoute(it)) },
         onNewTask = { navigation.navigate(TaskRoute(personId)) },
         onOpenTask = { navigation.navigate(TaskRoute(personId, it.id)) },
-        onOpenEntry = { navigation.navigate(EntryRoute(personId, it.id)) },
+        onOpenEntry = {
+          // Des del panell del destacat no hi ha cap PersonRoute a sota: se n.obre una perquè 14c en tingui
+          if (placeholder) navigation.openPerson(PersonRoute(personId))
+          navigation.navigate(EntryRoute(personId, it.id))
+        },
         inPane = twoPane,
         onPersonGone = onPersonGone,
       )
@@ -400,6 +404,7 @@ fun AppNavigation(
                 personId = route.personId,
                 entryId = route.entryId,
                 onBack = { navigation.pop() },
+                onEntryGone = { navigation.dismiss(route) },
                 onOpenPro = { navigation.navigate(PaywallRoute(it)) },
                 onPersonGone = { navigation.forgetPerson(route.personId) },
               )

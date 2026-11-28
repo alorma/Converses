@@ -37,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +72,7 @@ import com.alorma.contactnotes.designsystem.expressive.PersonExpressiveTheme
 import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.entry.NewEntrySheet
+import com.alorma.contactnotes.ui.navigation.EmptyDetailPane
 import com.alorma.contactnotes.ui.paywall.ProBenefit
 import com.alorma.contactnotes.ui.tracking.Actions
 import com.alorma.contactnotes.ui.tracking.EntryMode
@@ -95,6 +95,8 @@ fun EntryDetailRoute(
   personId: Long,
   entryId: Long,
   onBack: () -> Unit,
+  /** L.entrada ja no existeix: treu aquesta ruta concreta de la pila, mai una altra que hi hagi a sobre. */
+  onEntryGone: () -> Unit,
   onOpenPro: (ProBenefit) -> Unit,
   onPersonGone: () -> Unit,
   viewModel: PersonDetailViewModel = koinViewModel(key = "entry-$personId", parameters = { parametersOf(personId) }),
@@ -113,12 +115,12 @@ fun EntryDetailRoute(
 
   val person = state.person
   val entry = state.entries.firstOrNull { it.id == entryId }
-  val currentOnBack by rememberUpdatedState(onBack)
+  val currentOnEntryGone by rememberUpdatedState(onEntryGone)
   val currentOnPersonGone by rememberUpdatedState(onPersonGone)
   val personGone = !state.isLoading && person == null
   val entryGone = !state.isLoading && person != null && entry == null
   LaunchedEffect(personGone) { if (personGone) currentOnPersonGone() }
-  LaunchedEffect(entryGone) { if (entryGone) currentOnBack() }
+  LaunchedEffect(entryGone) { if (entryGone) currentOnEntryGone() }
 
   // Només la primera vegada, no en girar la pantalla
   var tracked by rememberSaveable { mutableStateOf(false) }
@@ -130,14 +132,20 @@ fun EntryDetailRoute(
   }
 
   var dialog by rememberSaveable { mutableStateOf(EntryDialog.None) }
-  var dayCount by remember { mutableIntStateOf(0) }
+  // `null` mentre es compta: el botó no surt desactivat per no saber-ho encara
+  var dayCount by remember { mutableStateOf<Int?>(null) }
+  // Un segon toc no repeteix l.acció: l.entrada ja se.n va
+  var busy by remember { mutableStateOf(false) }
   LaunchedEffect(entry) { entry?.let { dayCount = viewModel.countDay(it) } }
   val clipboard = LocalClipboard.current
   val haptics = rememberConversesHaptics()
   val scope = rememberCoroutineScope()
   val now = remember { Instant.now() }
 
-  if (person == null || entry == null) return
+  if (person == null || entry == null) {
+    EmptyDetailPane()
+    return
+  }
   val customChannelName = entry.customChannelId?.let(state.customChannelNames::get)
 
   PersonExpressiveTheme(person.color) {
@@ -160,9 +168,12 @@ fun EntryDetailRoute(
       onMove = { dialog = EntryDialog.Move },
       onDeleteDay = { dialog = EntryDialog.ConfirmDeleteDay },
       onDelete = {
-        haptics.confirm()
-        viewModel.deleteEntry(entry)
-        undoBridge.post(entry)
+        if (!busy) {
+          busy = true
+          haptics.confirm()
+          viewModel.deleteEntry(entry)
+          undoBridge.post(entry)
+        }
       },
     )
 
@@ -184,27 +195,35 @@ fun EntryDetailRoute(
           people = otherPeople,
           onDismiss = { dialog = EntryDialog.None },
           onSelect = {
-            haptics.confirm()
-            viewModel.moveEntry(entry, it.id)
+            if (!busy) {
+              busy = true
+              haptics.confirm()
+              viewModel.moveEntry(entry, it.id)
+            }
             dialog = EntryDialog.None
           },
         )
       EntryDialog.ConfirmDeleteDay ->
-        ConfirmDeleteDialog(
-          title = stringResource(R.string.delete_day_title),
-          text =
-            pluralStringResource(
-              R.plurals.entry_delete_day_summary,
-              dayCount,
-              dayCount,
-              channelName(entry.channelType),
-            ),
-          onDismiss = { dialog = EntryDialog.None },
-          onConfirm = {
-            viewModel.deleteDay(entry)
-            dialog = EntryDialog.None
-          },
-        )
+        dayCount?.let { count ->
+          ConfirmDeleteDialog(
+            title = stringResource(R.string.delete_day_title),
+            text =
+              pluralStringResource(
+                R.plurals.entry_delete_day_summary,
+                count,
+                count,
+                channelName(entry.channelType),
+              ),
+            onDismiss = { dialog = EntryDialog.None },
+            onConfirm = {
+              if (!busy) {
+                busy = true
+                viewModel.deleteDay(entry)
+              }
+              dialog = EntryDialog.None
+            },
+          )
+        }
       EntryDialog.None -> Unit
     }
   }
@@ -216,7 +235,7 @@ fun EntryScreen(
   person: PersonEntity,
   entry: EntryEntity,
   customChannelName: String?,
-  dayCount: Int,
+  dayCount: Int?,
   now: Instant,
   onBack: () -> Unit,
   onEdit: () -> Unit,
@@ -316,7 +335,7 @@ fun EntryScreen(
             EntryGridAction(
               icon = Icons.Rounded.DeleteSweep,
               description = stringResource(R.string.entry_delete_day),
-              enabled = dayCount > 1,
+              enabled = dayCount == null || dayCount > 1,
               onClick = onDeleteDay,
             ),
             EntryGridAction(Icons.Rounded.Delete, stringResource(R.string.entry_delete), onClick = onDelete),

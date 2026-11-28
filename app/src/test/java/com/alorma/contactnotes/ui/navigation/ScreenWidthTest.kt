@@ -76,6 +76,7 @@ class ScreenWidthTest {
     assertEquals(ShellNavigation.FloatingBar, book(PeopleRoute, PersonRoute(1)))
     assertEquals(ShellNavigation.FloatingBar, book(PeopleRoute, PersonLockedRoute(1)))
     assertEquals(ShellNavigation.FloatingBar, book(PeopleRoute, PersonRoute(1), QuickNoteRoute(1)))
+    assertEquals(ShellNavigation.FloatingBar, book(PeopleRoute, PersonRoute(1), EntryRoute(1, 5)))
     assertEquals(ShellNavigation.None, book(PeopleRoute, SettingsRoute))
     assertEquals(ShellNavigation.None, book(OnboardingRoute))
     assertEquals(ShellNavigation.None, book(QuickNoteRoute(sharedText = "hi")))
