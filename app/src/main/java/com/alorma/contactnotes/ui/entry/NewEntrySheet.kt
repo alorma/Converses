@@ -31,6 +31,7 @@ import com.alorma.contactnotes.data.db.PersonEntity
 import com.alorma.contactnotes.data.db.color
 import com.alorma.contactnotes.data.db.shape
 import com.alorma.contactnotes.designsystem.components.Avatar
+import com.alorma.contactnotes.designsystem.expressive.Expressive
 import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.designsystem.theme.SheetTitleStyle
 import com.alorma.contactnotes.shared.ChannelType
@@ -108,7 +109,7 @@ fun NewEntrySheetContent(
           Text(
             text = stringResource(R.string.with_person, person.name),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Expressive.colors.inkSecondary,
           )
         }
         FilledTonalIconButton(onClick = onDismiss) {

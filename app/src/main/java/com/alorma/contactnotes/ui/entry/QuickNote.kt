@@ -311,7 +311,7 @@ fun QuickNoteContent(
             color = Expressive.colors.ink,
             maxSize = 38.sp,
             minSize = 28.sp,
-            maxLines = 1,
+            maxLines = 2,
           )
         }
       },

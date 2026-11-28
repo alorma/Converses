@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -66,10 +65,10 @@ import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.designsystem.theme.isDarkTheme
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
+import com.alorma.contactnotes.shared.initialsOf
 import com.alorma.contactnotes.ui.people.label
 import com.alorma.contactnotes.ui.person.channelName
 import com.alorma.contactnotes.ui.person.firstName
-import com.alorma.contactnotes.ui.person.initialOf
 import com.alorma.contactnotes.ui.person.whoLabel
 
 /** Estat editable d'una entrada. `whenChoice == Now` vol dir «ara» en desar. */
@@ -245,7 +244,6 @@ fun WhoSelector(
   val name = person?.let { firstName(it.name) }
   val colors = Expressive.colors
   val palette = rememberPersonPalette(person?.color)
-  val groupDescription = stringResource(R.string.entry_who_title)
   val onSelect = { kind: EntryKind ->
     if (kind == EntryKind.HEARD && person == null) {
       onPickPerson?.invoke()
@@ -255,7 +253,7 @@ fun WhoSelector(
     }
   }
   Row(
-    modifier = modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = groupDescription },
+    modifier = modifier.fillMaxWidth().selectableGroup(),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     EntryKind.entries.forEach { kind ->
@@ -291,7 +289,7 @@ fun WhoSelector(
             enabled = person != null || onPickPerson != null,
           ) {
             if (person != null) {
-              Text(initialOf(person.name), style = ExpressiveType.display(26.sp))
+              Text(initialsOf(person.name), style = ExpressiveType.display(26.sp))
             } else {
               Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(36.dp))
             }

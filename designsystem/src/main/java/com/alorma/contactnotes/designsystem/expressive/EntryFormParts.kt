@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -106,7 +107,7 @@ fun WhoOption(
     Text(
       text = label,
       style = MaterialTheme.typography.labelLarge,
-      fontSize = 15.sp,
+      autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 15.sp),
       fontWeight = FontWeight(if (selected) 800 else 600),
       color = if (selected) colors.ink else colors.inkSecondary,
       textAlign = TextAlign.Center,
@@ -137,7 +138,7 @@ fun ExpressiveFilterChip(
   FilterChip(
     selected = selected,
     onClick = onClick,
-    modifier = modifier.height(44.dp),
+    modifier = modifier.heightIn(min = 44.dp),
     label = {
       Text(label, fontSize = 15.sp, fontWeight = FontWeight(if (selected) 800 else 600))
     },
@@ -220,7 +221,13 @@ fun SaveCookie(
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(32.dp))
-      Text(label, fontSize = 14.sp, fontWeight = FontWeight(800), maxLines = 1)
+      Text(
+        label,
+        fontWeight = FontWeight(800),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
+      )
     }
   }
 }

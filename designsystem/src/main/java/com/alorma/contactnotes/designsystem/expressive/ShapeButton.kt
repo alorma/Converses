@@ -164,13 +164,10 @@ internal fun rememberMorphPulse(
     animationSpec = spec,
     label = "shapePress",
   )
-  val pulseMorph = remember(shape, target) { Morph(shape.normalized(), target.normalized()) }
-  val pressMorph = remember(shape) { Morph(shape.normalized(), ExpressiveShapes.Circle.normalized()) }
-  return if (pressProgress > 0f) {
-    MorphShape(pressMorph, pressProgress.coerceIn(0f, 1f))
-  } else {
-    MorphShape(pulseMorph, pulse.value.coerceIn(0f, 1f))
-  }
+  // Una sola forma: el pols cap a [target] i, si [target] és el cercle, també el morph de prémer (el màxim dels dos)
+  val morph = remember(shape, target) { Morph(shape.normalized(), target.normalized()) }
+  val pressWeight = if (target === ExpressiveShapes.Circle) pressProgress else 0f
+  return MorphShape(morph, maxOf(pressWeight, pulse.value).coerceIn(0f, 1f))
 }
 
 /**
