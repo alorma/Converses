@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -487,4 +491,76 @@ internal fun TimelineBubblesPreview() {
 @Composable
 internal fun TimelineBubblesNeutralPreview() {
   TimelineBubblesSample(null)
+}
+
+/** Les rajoles QUAN i ON: amb i sense línia de sota, i amb un valor llarg («fa 3 setmanes»). */
+@Preview
+@Composable
+internal fun EntryInfoTilesPreview() {
+  EntryInfoTilesSample(AvatarColor.Mint)
+}
+
+@Preview
+@Composable
+internal fun EntryInfoTilesNeutralPreview() {
+  EntryInfoTilesSample(null)
+}
+
+@Composable
+private fun EntryInfoTilesSample(color: AvatarColor?) {
+  ConversesPreviewSurface {
+    PersonExpressiveTheme(color) {
+      val palette = rememberPersonPalette(color)
+      Surface(color = palette.detailBackground) {
+        Column(modifier = Modifier.padding(16.dp).width(360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            EntryInfoTile("WHEN", "2 h ago", "Today, at 19:12", palette, Modifier.weight(3f))
+            EntryInfoTile("WHERE", "Chat", "WhatsApp", palette, Modifier.weight(2f))
+          }
+          Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            EntryInfoTile("WHEN", "3 weeks ago", null, palette, Modifier.weight(3f))
+            EntryInfoTile("WHERE", "In person", null, palette, Modifier.weight(2f))
+          }
+        }
+      }
+    }
+  }
+}
+
+/** La graella d'accions, amb una acció desactivada. */
+@Preview
+@Composable
+internal fun EntryActionGridPreview() {
+  EntryActionGridSample(AvatarColor.Mint)
+}
+
+@Preview
+@Composable
+internal fun EntryActionGridNeutralPreview() {
+  EntryActionGridSample(null)
+}
+
+@Composable
+private fun EntryActionGridSample(color: AvatarColor?) {
+  ConversesPreviewSurface {
+    PersonExpressiveTheme(color) {
+      val palette = rememberPersonPalette(color)
+      Surface(color = palette.detailBackground) {
+        EntryActionGrid(
+          primaryIcon = Icons.Outlined.Edit,
+          primaryLabel = "Edit",
+          onPrimary = {},
+          actions =
+            listOf(
+              EntryGridAction(Icons.Outlined.ContentCopy, "Copy", onClick = {}),
+              EntryGridAction(Icons.Outlined.SwapHoriz, "Move", onClick = {}),
+              EntryGridAction(Icons.Outlined.DeleteSweep, "Delete the day", enabled = false, onClick = {}),
+              EntryGridAction(Icons.Outlined.Delete, "Delete", onClick = {}),
+            ),
+          palette = palette,
+          modifier = Modifier.padding(16.dp).width(360.dp),
+        )
+      }
+    }
+  }
 }
