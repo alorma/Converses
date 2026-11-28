@@ -79,7 +79,6 @@
     <string name="empty_timeline_title">Encara no hi ha res</string>
     <string name="empty_timeline_body">Què t\'ha explicat %1$s? Què li has dit tu? Comença per aquí.</string>
     <string name="empty_timeline_new_entry">Nova entrada: %1$s</string>
-    <string name="facts_less">Menys</string>
     <string name="facts_show">Mostra les dades</string>
     <string name="facts_hide">Amaga les dades</string>
     <string name="facts_title">Dades</string>
@@ -116,7 +115,6 @@
 
     <string name="new_entry">Nova entrada</string>
     <string name="with_person">amb %1$s</string>
-    <string name="note_button">Nota</string>
     <string name="close">Tanca</string>
     <string name="save">Desa</string>
     <string name="save_to_timeline">Desa a la cronologia</string>
@@ -164,7 +162,6 @@
     <string name="menu_unarchive">Desarxivar</string>
     <string name="filter_archived">Arxivades</string>
     <string name="archived_empty">No tens cap persona arxivada</string>
-    <string name="entry_actions">Accions de l\'entrada</string>
     <string name="entry_edit">Editar</string>
     <string name="entry_copy">Copiar el text</string>
     <string name="entry_move">Moure a una altra persona</string>

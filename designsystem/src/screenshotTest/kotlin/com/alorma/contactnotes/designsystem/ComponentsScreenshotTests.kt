@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.alorma.contactnotes.designsystem.components.AvatarPreview
-import com.alorma.contactnotes.designsystem.components.CollapsibleFactsPreview
 import com.alorma.contactnotes.designsystem.components.ColorSwatchesPreview
 import com.alorma.contactnotes.designsystem.components.FilterChipPreview
 import com.alorma.contactnotes.designsystem.components.GroupedListPreview
@@ -39,14 +38,6 @@ annotation class LargeFontComponentPreviews
 annotation class HugeFontComponentPreviews
 
 class ComponentsScreenshotTests {
-  @ComponentPreviews
-  @LargeFontComponentPreviews
-  @PreviewTest
-  @Composable
-  fun collapsibleFacts() {
-    CollapsibleFactsPreview()
-  }
-
   @ComponentPreviews
   @PreviewTest
   @Composable

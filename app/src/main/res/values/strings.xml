@@ -80,7 +80,6 @@
     <string name="empty_timeline_title">Nothing here yet</string>
     <string name="empty_timeline_body">What did %1$s tell you? What did you tell them? Start here.</string>
     <string name="empty_timeline_new_entry">New entry: %1$s</string>
-    <string name="facts_less">Less</string>
     <string name="facts_show">Show facts</string>
     <string name="facts_hide">Hide facts</string>
     <string name="facts_title">Info</string>
@@ -117,7 +116,6 @@
 
     <string name="new_entry">New entry</string>
     <string name="with_person">with %1$s</string>
-    <string name="note_button">Note</string>
     <string name="close">Close</string>
     <string name="save">Save</string>
     <string name="save_to_timeline">Save to timeline</string>
@@ -165,7 +163,6 @@
     <string name="menu_unarchive">Unarchive</string>
     <string name="filter_archived">Archived</string>
     <string name="archived_empty">You have no archived people</string>
-    <string name="entry_actions">Entry actions</string>
     <string name="entry_edit">Edit</string>
     <string name="entry_copy">Copy text</string>
     <string name="entry_move">Move to another person</string>

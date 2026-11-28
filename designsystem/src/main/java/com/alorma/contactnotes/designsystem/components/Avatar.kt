@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.alorma.contactnotes.shared.AvatarColor
 import com.alorma.contactnotes.shared.AvatarShape
@@ -73,20 +72,15 @@ fun Avatar(
         modifier = Modifier.size(size * 0.42f),
       )
     } else {
-      val defaultSize = with(LocalDensity.current) { (size * 0.36f).toSp() }
+      // La mida surt del dp de l'avatar (no creix amb la mida de lletra del sistema, si no es retallaria dins la
+      // forma); amb [initialsStyle] (display ample) una mica més petita: 64 sp a 200 dp.
+      val ratio = if (initialsStyle == null) 0.36f else 0.32f
       Text(
         text = initials,
         color = AvatarInitialsColor,
         style = initialsStyle ?: LocalTextStyle.current,
         fontWeight = if (initialsStyle == null) FontWeight.Bold else null,
-        fontSize =
-          if (initialsStyle ==
-            null
-          ) {
-            with(LocalDensity.current) { (size * 0.36f).toSp() }
-          } else {
-            TextUnit.Unspecified
-          },
+        fontSize = with(LocalDensity.current) { (size * ratio).toSp() },
       )
     }
   }

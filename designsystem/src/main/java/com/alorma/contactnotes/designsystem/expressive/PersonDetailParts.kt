@@ -155,7 +155,7 @@ fun FactsLine(
 ) {
   val colors = Expressive.colors
   var overflows by remember { mutableStateOf(false) }
-  val clickable = facts.size > 1 || overflows
+  val clickable = facts.size > 1 || overflows || expanded
   val click =
     if (clickable) {
       Modifier.clickable(
