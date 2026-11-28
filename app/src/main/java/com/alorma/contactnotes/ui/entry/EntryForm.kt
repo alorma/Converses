@@ -63,6 +63,7 @@ import com.alorma.contactnotes.designsystem.expressive.ExpressiveType
 import com.alorma.contactnotes.designsystem.expressive.SaveCookie
 import com.alorma.contactnotes.designsystem.expressive.WhoOption
 import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
+import com.alorma.contactnotes.designsystem.theme.isDarkTheme
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.people.label
@@ -277,7 +278,14 @@ fun WhoSelector(
             onClick = { onSelect(kind) },
             shape = ExpressiveShapes.Clover4Leaf,
             containerColor = if (person != null) palette.avatar else colors.neutral,
-            contentColor = if (person != null) palette.accent else colors.ink,
+            contentColor =
+              if (person !=
+                null
+              ) {
+                (if (isDarkTheme) palette.onFeatured else palette.accent)
+              } else {
+                colors.ink
+              },
             label = name ?: stringResource(R.string.entry_who_person),
             modifier = option,
             enabled = person != null || onPickPerson != null,
