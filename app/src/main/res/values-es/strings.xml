@@ -301,7 +301,6 @@
     <string name="custom_channel_delete_body">Sus entradas se quedarán en %s.</string>
     <!-- Tasques (Pro) -->
     <string name="task_new">Nueva tarea</string>
-    <string name="task_new_pro">Nueva tarea, Pro</string>
     <plurals name="who_count_description">
         <item quantity="one">%1$s, %2$d entrada</item>
         <item quantity="other">%1$s, %2$d entradas</item>

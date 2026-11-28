@@ -71,7 +71,6 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -437,14 +436,37 @@ fun PersonDetailScreen(
           },
           actions = {
             if (person != null) {
-              IconButton(onClick = onEditPerson) {
-                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.edit_person))
+              // La galeta de la fila d'accions ja edita la persona: el llapis només surt quan la fila no es veu
+              if (showFab && !twoColumns) {
+                IconButton(onClick = onEditPerson) {
+                  Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.edit_person))
+                }
               }
               Box {
                 IconButton(onClick = { menuExpanded = true }) {
                   Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.more_options))
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                  // Sense Pro la secció Pendents no surt si no hi ha tasques: aquí sempre s'hi pot arribar
+                  ConversesMenuItem(
+                    text = stringResource(R.string.task_new),
+                    icon = Icons.Rounded.Flag,
+                    onClick = {
+                      menuExpanded = false
+                      onNewTask()
+                    },
+                    trailing =
+                      if (!isPro) {
+                        {
+                          ProBadge(
+                            text = stringResource(R.string.pro_badge),
+                            contentDescription = stringResource(R.string.pro_description),
+                          )
+                        }
+                      } else {
+                        null
+                      },
+                  )
                   ConversesMenuItem(
                     text = stringResource(R.string.menu_export),
                     icon = Icons.Rounded.IosShare,
@@ -499,7 +521,7 @@ fun PersonDetailScreen(
           )
         }
         item(key = "actions") {
-          ActionsRow(isPro = isPro, onNewEntry = onNewEntry, onNewTask = onNewTask)
+          ActionsRow(onNewEntry = onNewEntry, onEditPerson = onEditPerson)
         }
         if (!noEntries) {
           item(key = "tiles") {
@@ -729,12 +751,11 @@ private fun PersonHeader(
   }
 }
 
-/** «Nova entrada» i la galeta «Nova tasca» (amb el punt PRO si no hi ha Pro). */
+/** «Nova entrada» i la galeta per editar la persona (el llapis de la barra només surt quan aquesta fila no es veu). */
 @Composable
 private fun ActionsRow(
-  isPro: Boolean,
   onNewEntry: () -> Unit,
-  onNewTask: () -> Unit,
+  onEditPerson: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
   Row(
@@ -756,24 +777,15 @@ private fun ActionsRow(
       Spacer(Modifier.width(8.dp))
       Text(stringResource(R.string.new_entry), style = MaterialTheme.typography.titleMedium)
     }
-    Box {
-      ShapeButton(
-        onClick = onNewTask,
-        shape = ExpressiveShapes.Cookie9Sided,
-        size = 64.dp,
-        containerColor = scheme.primaryFixed,
-        contentColor = scheme.onPrimaryFixed,
-        contentDescription = stringResource(if (isPro) R.string.task_new else R.string.task_new_pro),
-        icon = Icons.Rounded.Flag,
-      )
-      if (!isPro) {
-        ProBadge(
-          text = stringResource(R.string.pro_badge),
-          contentDescription = stringResource(R.string.pro_description),
-          modifier = Modifier.align(Alignment.TopEnd).clearAndSetSemantics {},
-        )
-      }
-    }
+    ShapeButton(
+      onClick = onEditPerson,
+      shape = ExpressiveShapes.Cookie9Sided,
+      size = 64.dp,
+      containerColor = scheme.primaryFixed,
+      contentColor = scheme.onPrimaryFixed,
+      contentDescription = stringResource(R.string.edit_person),
+      icon = Icons.Rounded.Edit,
+    )
   }
 }
 
