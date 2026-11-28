@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +35,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -193,5 +198,77 @@ fun FactsLine(
       overflow = TextOverflow.Ellipsis,
       onTextLayout = { overflows = it.hasVisualOverflow },
     )
+  }
+}
+
+/** Qui parla en una bombolla de la cronologia: la persona, jo o un apunt. */
+enum class BubbleStyle { Person, Me, Note }
+
+private val PersonBubbleShape =
+  RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomEnd = 32.dp, bottomStart = 10.dp)
+private val MeBubbleShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomEnd = 10.dp, bottomStart = 32.dp)
+private val NoteBubbleShape = RoundedCornerShape(24.dp)
+
+/**
+ * Bombolla de la cronologia (`Card` d'M3 clicable). Persona: [PersonPalette.surface] a l'esquerra; jo: tinta a la
+ * dreta; apunt: sense fons i amb vora de 2 dp a tota l'amplada. [description] és el que llegeix TalkBack.
+ */
+@Composable
+fun TimelineBubble(
+  style: BubbleStyle,
+  overline: String,
+  text: String,
+  onClick: () -> Unit,
+  description: String,
+  palette: PersonPalette,
+  modifier: Modifier = Modifier,
+) {
+  val scheme = MaterialTheme.colorScheme
+  val shape =
+    when (style) {
+      BubbleStyle.Person -> PersonBubbleShape
+      BubbleStyle.Me -> MeBubbleShape
+      BubbleStyle.Note -> NoteBubbleShape
+    }
+  val container =
+    if (style ==
+      BubbleStyle.Person
+    ) {
+      palette.surface
+    } else if (style == BubbleStyle.Me) {
+      scheme.primary
+    } else {
+      Color.Transparent
+    }
+  val content = if (style == BubbleStyle.Me) scheme.onPrimary else Expressive.colors.ink
+  val overlineColor = if (style == BubbleStyle.Me) scheme.onPrimary else palette.accent
+  val sides =
+    when (style) {
+      BubbleStyle.Person -> Modifier.padding(end = 36.dp)
+      BubbleStyle.Me -> Modifier.padding(start = 36.dp)
+      BubbleStyle.Note -> Modifier
+    }
+  Card(
+    onClick = onClick,
+    modifier =
+      modifier.fillMaxWidth().then(sides).clearAndSetSemantics {
+        contentDescription = description
+        role = Role.Button
+        onClick {
+          onClick()
+          true
+        }
+      },
+    shape = shape,
+    colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+    border = if (style == BubbleStyle.Note) BorderStroke(2.dp, palette.avatar) else null,
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      Text(overline, style = ExpressiveType.overline, color = overlineColor)
+      Text(text, style = ExpressiveType.body.copy(fontSize = 17.sp), color = content)
+    }
   }
 }

@@ -454,3 +454,37 @@ internal fun FactsLinePreview() {
     FactsLine(facts.take(1), expanded = false, onToggle = {}, toggleDescription = "Show all")
   }
 }
+
+private const val LongBubbleText =
+  "We talked for almost an hour about the move, the new job, the dog and everything in between, and in the end " +
+    "she said she would let me know by the end of the month, which I took as a polite maybe."
+
+@Composable
+private fun TimelineBubblesSample(color: AvatarColor?) {
+  ConversesPreviewSurface {
+    PersonExpressiveTheme(color) {
+      val palette = rememberPersonPalette(color)
+      Surface(color = palette.detailBackground) {
+        Column(modifier = Modifier.padding(16.dp).width(360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          TimelineBubble(BubbleStyle.Person, "MARTA · 18:42 · CHAT", "I can't make it on Friday.", {}, "Marta", palette)
+          TimelineBubble(BubbleStyle.Me, "ME · 18:44 · CHAT", "No worries, next week then?", {}, "Me", palette)
+          TimelineBubble(BubbleStyle.Note, "NOTE · 19:10 · IN PERSON", LongBubbleText, {}, "Note", palette)
+        }
+      }
+    }
+  }
+}
+
+/** Les tres bombolles de la cronologia (persona, jo i apunt), amb una de cinc línies; Menta. */
+@Preview
+@Composable
+internal fun TimelineBubblesPreview() {
+  TimelineBubblesSample(AvatarColor.Mint)
+}
+
+/** Les bombolles amb una persona sense color. */
+@Preview
+@Composable
+internal fun TimelineBubblesNeutralPreview() {
+  TimelineBubblesSample(null)
+}
