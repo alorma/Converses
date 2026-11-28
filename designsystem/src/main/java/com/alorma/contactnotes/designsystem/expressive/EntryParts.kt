@@ -3,6 +3,7 @@ package com.alorma.contactnotes.designsystem.expressive
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,6 +109,7 @@ fun EntryActionGrid(
       Button(
         onClick = onPrimary,
         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         colors =
           ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -116,7 +118,18 @@ fun EntryActionGrid(
       ) {
         Icon(primaryIcon, contentDescription = null, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(8.dp))
-        Text(primaryLabel, style = MaterialTheme.typography.titleMedium)
+        // Una sola línia: si no hi cap, s'encongeix en lloc de partir la paraula
+        Text(
+          text = primaryLabel,
+          style = MaterialTheme.typography.titleMedium,
+          maxLines = 1,
+          softWrap = false,
+          autoSize =
+            TextAutoSize.StepBased(
+              minFontSize = 10.sp,
+              maxFontSize = MaterialTheme.typography.titleMedium.fontSize,
+            ),
+        )
       }
       actions.forEach { action ->
         FilledIconButton(
