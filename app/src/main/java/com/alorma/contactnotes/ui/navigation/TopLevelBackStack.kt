@@ -55,11 +55,13 @@ class TopLevelBackStack(
    * one replaces it instead of stacking: back must return to the list, not to every person visited.
    */
   fun openPerson(route: AppRoute) {
-    while (entries.size > 1 && entries.last().isPerson()) entries.removeAt(entries.lastIndex)
+    while (entries.size > 1 && entries.last().isPersonOrEntry()) entries.removeAt(entries.lastIndex)
     entries.add(route)
   }
 
   private fun NavKey.isPerson() = this is PersonRoute || this is PersonLockedRoute
+
+  private fun NavKey.isPersonOrEntry() = isPerson() || this is EntryRoute
 
   /**
    * Pushes [route] unless it is already in the stack; then it drops what is on top of it. For a destination that
@@ -96,7 +98,7 @@ class TopLevelBackStack(
   }
 
   /**
-   * Drops every route about person [id] (detail, locked screen, editor, task, quick note) wherever it is in the stack.
+   * Drops every route about person [id] (detail, locked screen, editor, task, quick note, entry) wherever it is in the stack.
    * For a person that no longer exists: deleted here or by another device through sync. It is idempotent, so the
    * local delete and the detail noticing the person is gone can both call it.
    */
@@ -107,6 +109,7 @@ class TopLevelBackStack(
         is PersonLockedRoute -> route.id == id
         is EditPersonRoute -> route.personId == id
         is TaskRoute -> route.personId == id
+        is EntryRoute -> route.personId == id
         is QuickNoteRoute -> route.personId == id
         else -> false
       }

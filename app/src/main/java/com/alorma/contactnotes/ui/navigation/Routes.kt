@@ -92,3 +92,10 @@ data class TaskRoute(
   val personId: Long,
   val taskId: Long = 0L,
 ) : AppRoute
+
+/** Pantalla de l'entrada (14c): s'hi arriba des del detall de la persona, damunt de [PersonRoute]. */
+@Serializable
+data class EntryRoute(
+  val personId: Long,
+  val entryId: Long,
+) : AppRoute

@@ -59,6 +59,7 @@ import com.alorma.contactnotes.ui.entry.PersonSelectionBridge
 import com.alorma.contactnotes.ui.entry.QuickNoteViewModel
 import com.alorma.contactnotes.ui.paywall.PaywallViewModel
 import com.alorma.contactnotes.ui.people.PeopleListViewModel
+import com.alorma.contactnotes.ui.person.EntryUndoBridge
 import com.alorma.contactnotes.ui.person.PersonDetailViewModel
 import com.alorma.contactnotes.ui.person.PersonExporter
 import com.alorma.contactnotes.ui.person.PersonLockViewModel
@@ -124,6 +125,7 @@ val settingsModule =
     }
     single { PersonExporter(androidContext(), get()) }
     single { PersonSelectionBridge() }
+    single { EntryUndoBridge() }
     // No es lliga a Tracker: si ho fes, getAll<Tracker>() el trobaria a ell mateix
     single { ConsentManager(get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
     single {
