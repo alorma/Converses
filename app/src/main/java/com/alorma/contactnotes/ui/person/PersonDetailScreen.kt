@@ -447,26 +447,24 @@ fun PersonDetailScreen(
                   Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.more_options))
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                  // Sense Pro la secció Pendents no surt si no hi ha tasques: aquí sempre s'hi pot arribar
-                  ConversesMenuItem(
-                    text = stringResource(R.string.task_new),
-                    icon = Icons.Rounded.Flag,
-                    onClick = {
-                      menuExpanded = false
-                      onNewTask()
-                    },
-                    trailing =
-                      if (!isPro) {
-                        {
-                          ProBadge(
-                            text = stringResource(R.string.pro_badge),
-                            contentDescription = stringResource(R.string.pro_description),
-                          )
-                        }
-                      } else {
-                        null
+                  // Amb Pro, «Nova tasca» és al costat del títol Pendents. Sense Pro la secció no surt si no hi ha
+                  // tasques: aquí queda l'entrada al paywall, amb el punt PRO
+                  if (!isPro) {
+                    ConversesMenuItem(
+                      text = stringResource(R.string.task_new),
+                      icon = Icons.Rounded.Flag,
+                      onClick = {
+                        menuExpanded = false
+                        onNewTask()
                       },
-                  )
+                      trailing = {
+                        ProBadge(
+                          text = stringResource(R.string.pro_badge),
+                          contentDescription = stringResource(R.string.pro_description),
+                        )
+                      },
+                    )
+                  }
                   ConversesMenuItem(
                     text = stringResource(R.string.menu_export),
                     icon = Icons.Rounded.IosShare,
