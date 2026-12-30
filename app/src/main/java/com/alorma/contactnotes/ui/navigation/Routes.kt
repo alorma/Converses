@@ -1,6 +1,7 @@
 package com.alorma.contactnotes.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.edit.EditFocus
 import com.alorma.contactnotes.ui.paywall.ProBenefit
 import kotlinx.serialization.Serializable
@@ -43,6 +44,8 @@ data class PersonRoute(
   val id: Long,
   /** Obre el full de nova entrada en arribar (fila «Crear nota» de Contactes); només la primera vegada. */
   val openNewEntry: Boolean = false,
+  /** Amb [openNewEntry]: el «Qui» ja triat, si ve de l'entrada fantasma. */
+  val newEntryAs: EntryKind? = null,
 ) : AppRoute
 
 @Serializable

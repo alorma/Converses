@@ -156,6 +156,9 @@ internal fun rememberMorphPulse(
     if (!first && trigger != null && !reduceMotion) {
       pulse.animateTo(1f, spec)
       pulse.animateTo(0f, spec)
+    } else {
+      // Un pols interromput (se n'ha triat una altra) no deixa la forma a mig camí
+      pulse.animateTo(0f, spec)
     }
     first = false
   }

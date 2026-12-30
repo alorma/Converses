@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -252,8 +253,9 @@ fun WhoSelector(
       state.kindTouched = true
     }
   }
+  val groupName = stringResource(R.string.entry_who_title)
   Row(
-    modifier = modifier.fillMaxWidth().selectableGroup(),
+    modifier = modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = groupName },
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     EntryKind.entries.forEach { kind ->

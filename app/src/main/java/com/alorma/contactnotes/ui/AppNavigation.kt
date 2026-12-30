@@ -49,6 +49,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.alorma.contactnotes.data.db.PersonEntity
 import com.alorma.contactnotes.data.settings.SecureWindow
 import com.alorma.contactnotes.data.tracking.ConsentManager
+import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.consent.ConsentSheet
 import com.alorma.contactnotes.ui.edit.EditPersonScreen
 import com.alorma.contactnotes.ui.entry.PersonSelectionBridge
@@ -221,12 +222,17 @@ fun AppNavigation(
     openNewEntry: Boolean,
     onPersonGone: () -> Unit,
     placeholder: Boolean = false,
+    newEntryAs: EntryKind? = null,
   ) {
     DetailPanel(inPane = twoPane) {
       PersonDetailRoute(
         personId = personId,
         placeholder = placeholder,
         openNewEntry = openNewEntry,
+        newEntryAs = newEntryAs,
+        onNewEntryElsewhere = { kind ->
+          navigation.openPerson(PersonRoute(personId, openNewEntry = true, newEntryAs = kind))
+        },
         onBack = { navigation.pop() },
         onEdit = { focus -> navigation.navigate(EditPersonRoute(personId, focus = focus)) },
         onOpenPro = { navigation.navigate(PaywallRoute(it)) },
@@ -323,7 +329,7 @@ fun AppNavigation(
                 personId = route.personId,
                 sharedText = route.sharedText,
                 // Entrat des d'una altra app: tancar torna a l'app d'origen
-                onClose = { if (imported) activity?.finish() else navigation.pop() },
+                onClose = { if (imported) activity?.finish() else navigation.dismiss(route) },
                 onNewPerson = { navigation.navigate(EditPersonRoute(returnSelection = true)) },
                 onOpenPro = { navigation.navigate(PaywallRoute(ProBenefit.Channels)) },
               )
@@ -395,6 +401,7 @@ fun AppNavigation(
             PersonDetailPane(
               personId = route.id,
               openNewEntry = route.openNewEntry,
+              newEntryAs = route.newEntryAs,
               onPersonGone = { navigation.forgetPerson(route.id) },
             )
           }
@@ -403,7 +410,8 @@ fun AppNavigation(
               EntryDetailRoute(
                 personId = route.personId,
                 entryId = route.entryId,
-                onBack = { navigation.pop() },
+                // `dismiss` i no `pop`: un segon toc durant l'animació de sortida no ha de treure també la persona
+                onBack = { navigation.dismiss(route) },
                 onEntryGone = { navigation.dismiss(route) },
                 onOpenPro = { navigation.navigate(PaywallRoute(it)) },
                 onPersonGone = { navigation.forgetPerson(route.personId) },

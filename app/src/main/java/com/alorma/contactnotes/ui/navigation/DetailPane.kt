@@ -138,16 +138,20 @@ fun ScopedViewModelStore(content: @Composable () -> Unit) {
 /** Panell de detall quan no hi ha cap persona oberta. En arrencar no se n'obre cap automàticament. */
 @Composable
 fun EmptyDetailPane() {
-  DetailPanel(inPane = true) {
-    Box(
-      modifier = Modifier.fillMaxSize().background(personContainerColor(inPane = true)),
-      contentAlignment = Alignment.Center,
-    ) {
-      WelcomeEmptyState(
-        icon = Icons.Rounded.Forum,
-        title = stringResource(R.string.detail_empty_title),
-        description = stringResource(R.string.detail_empty_description),
-      )
-    }
+  DetailPanel(inPane = true) { EmptyDetail() }
+}
+
+/** El contingut de [EmptyDetailPane], per a qui ja és dins d'un [DetailPanel]. */
+@Composable
+fun EmptyDetail() {
+  Box(
+    modifier = Modifier.fillMaxSize().background(personContainerColor(inPane = true)),
+    contentAlignment = Alignment.Center,
+  ) {
+    WelcomeEmptyState(
+      icon = Icons.Rounded.Forum,
+      title = stringResource(R.string.detail_empty_title),
+      description = stringResource(R.string.detail_empty_description),
+    )
   }
 }

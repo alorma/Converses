@@ -112,7 +112,7 @@ import com.alorma.contactnotes.shared.initialsOf
 import com.alorma.contactnotes.ui.edit.EditFocus
 import com.alorma.contactnotes.ui.entry.EntryChannel
 import com.alorma.contactnotes.ui.entry.NewEntrySheet
-import com.alorma.contactnotes.ui.navigation.EmptyDetailPane
+import com.alorma.contactnotes.ui.navigation.EmptyDetail
 import com.alorma.contactnotes.ui.paywall.ProBenefit
 import com.alorma.contactnotes.ui.people.hiddenInPlaceholder
 import com.alorma.contactnotes.ui.task.TasksSection
@@ -162,6 +162,13 @@ fun PersonDetailRoute(
   onEdit: (EditFocus?) -> Unit,
   onOpenPro: (ProBenefit) -> Unit = {},
   openNewEntry: Boolean = false,
+  /** Amb [openNewEntry]: el «Qui» ja triat (ve de l'entrada fantasma), amb el focus al text. */
+  newEntryAs: EntryKind? = null,
+  /**
+   * Amb [placeholder]: el full de nova entrada s'obre en una ruta pròpia de la persona, no aquí. Aquest panell deixa
+   * d'existir en girar o plegar, i es perdria el que s'hi estava escrivint.
+   */
+  onNewEntryElsewhere: (EntryKind?) -> Unit = {},
   onNewTask: () -> Unit = {},
   onOpenTask: (TaskEntity) -> Unit = {},
   onOpenEntry: (EntryEntity) -> Unit = {},
@@ -193,14 +200,14 @@ fun PersonDetailRoute(
 
   val person = state.person ?: return
   if (placeholder && person.hiddenInPlaceholder()) {
-    EmptyDetailPane()
+    EmptyDetail()
     return
   }
   // Desat: s'obre una sola vegada encara que es giri la pantalla o es torni d'una altra
   var showNewEntry by rememberSaveable { mutableStateOf(openNewEntry) }
   // Quan s'obre des de l'entrada fantasma, ve amb el «Qui» triat i el focus al text
-  var newEntryKind by rememberSaveable { mutableStateOf(EntryKind.SAID) }
-  var newEntryFocus by rememberSaveable { mutableStateOf(false) }
+  var newEntryKind by rememberSaveable { mutableStateOf(newEntryAs ?: EntryKind.SAID) }
+  var newEntryFocus by rememberSaveable { mutableStateOf(newEntryAs != null) }
   val haptics = rememberConversesHaptics()
   val scope = androidx.compose.runtime.rememberCoroutineScope()
   val snackbarHostState = remember { SnackbarHostState() }
@@ -244,16 +251,24 @@ fun PersonDetailRoute(
       onBack = onBack,
       onKindToggled = viewModel::onKindToggled,
       onNewEntry = {
-        newEntryKind = EntryKind.SAID
-        newEntryFocus = false
-        showNewEntry = true
         trackAction(Actions.EntrySheetOpened(EntryMode.NEW))
+        if (placeholder) {
+          onNewEntryElsewhere(null)
+        } else {
+          newEntryKind = EntryKind.SAID
+          newEntryFocus = false
+          showNewEntry = true
+        }
       },
       onNewEntryAs = { kind ->
-        newEntryKind = kind
-        newEntryFocus = true
-        showNewEntry = true
         trackAction(Actions.EntrySheetOpened(EntryMode.NEW_AS))
+        if (placeholder) {
+          onNewEntryElsewhere(kind)
+        } else {
+          newEntryKind = kind
+          newEntryFocus = true
+          showNewEntry = true
+        }
       },
       onEditFocus = { onEdit(it) },
       onOpenEntry = onOpenEntry,

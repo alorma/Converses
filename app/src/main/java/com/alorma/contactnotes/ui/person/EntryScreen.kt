@@ -2,6 +2,7 @@ package com.alorma.contactnotes.ui.person
 
 import android.content.ClipData
 import android.text.format.DateUtils
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,8 +74,8 @@ import com.alorma.contactnotes.designsystem.expressive.PersonExpressiveTheme
 import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.entry.NewEntrySheet
-import com.alorma.contactnotes.ui.navigation.EmptyDetailPane
 import com.alorma.contactnotes.ui.paywall.ProBenefit
+import com.alorma.contactnotes.ui.people.featuredTimeAt
 import com.alorma.contactnotes.ui.tracking.Actions
 import com.alorma.contactnotes.ui.tracking.EntryMode
 import com.alorma.contactnotes.ui.tracking.rememberActionTracker
@@ -107,19 +109,29 @@ fun EntryDetailRoute(
   val trackAction = rememberActionTracker()
   val undoBridge: EntryUndoBridge = koinInject()
 
+  val livePerson = state.person
+  val liveEntry = state.entries.firstOrNull { it.id == entryId }
+  val currentOnEntryGone by rememberUpdatedState(onEntryGone)
+  val currentOnPersonGone by rememberUpdatedState(onPersonGone)
+  val personGone = !state.isLoading && livePerson == null
+  val entryGone = !state.isLoading && livePerson != null && liveEntry == null
+
+  // En esborrar-la o moure-la, l'entrada es continua dibuixant mentre dura l'animació de sortida
+  val lastShown = remember { mutableStateOf<Pair<PersonEntity, EntryEntity>?>(null) }
+  val live = if (livePerson != null && liveEntry != null) livePerson to liveEntry else null
+  SideEffect { if (live != null) lastShown.value = live }
+  val shown = live ?: lastShown.value
+  val person = shown?.first
+  val entry = shown?.second
+
+  // De la persona que es dibuixa: si l'acaben d'esborrar, segueix protegida fins que la pantalla marxa
   val secureWindow: SecureWindow = koinInject()
-  val secure = state.person?.isProtected == true
+  val secure = livePerson?.isProtected == true || person?.isProtected == true
   DisposableEffect(secure) {
     if (secure) secureWindow.acquire()
     onDispose { if (secure) secureWindow.release() }
   }
 
-  val person = state.person
-  val entry = state.entries.firstOrNull { it.id == entryId }
-  val currentOnEntryGone by rememberUpdatedState(onEntryGone)
-  val currentOnPersonGone by rememberUpdatedState(onPersonGone)
-  val personGone = !state.isLoading && person == null
-  val entryGone = !state.isLoading && person != null && entry == null
   LaunchedEffect(personGone) { if (personGone) currentOnPersonGone() }
   LaunchedEffect(entryGone) { if (entryGone) currentOnEntryGone() }
 
@@ -144,7 +156,8 @@ fun EntryDetailRoute(
   val now = remember { Instant.now() }
 
   if (person == null || entry == null) {
-    EmptyDetailPane()
+    // Encara carrega: només el fons, sense el text de «Tria una persona»
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     return
   }
   val customChannelName = entry.customChannelId?.let(state.customChannelNames::get)
@@ -296,11 +309,13 @@ fun EntryScreen(
           modifier = Modifier.fillMaxWidth(),
         )
         val timeAt = formatTime(entry.occurredAt)
+        val justNow = stringResource(R.string.featured_just_now)
         val relative =
-          remember(entry.occurredAt, now) {
+          remember(entry.occurredAt, now, justNow) {
+            val at = featuredTimeAt(entry.occurredAt, now.toEpochMilli()) ?: return@remember justNow
             DateUtils
               .getRelativeTimeSpanString(
-                entry.occurredAt,
+                at,
                 now.toEpochMilli(),
                 DateUtils.MINUTE_IN_MILLIS,
                 DateUtils.FORMAT_ABBREV_RELATIVE,
