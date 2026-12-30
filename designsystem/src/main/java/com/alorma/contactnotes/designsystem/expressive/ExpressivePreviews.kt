@@ -167,6 +167,7 @@ internal fun GroupHeaderPreview() {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GroupHeader(title = "Today", count = 3, countDescription = "3 people")
         GroupHeader(title = "Last week", count = 12, countDescription = "12 people")
+        GroupHeader(title = "December", count = 187, countDescription = "187 people")
       }
     }
   }

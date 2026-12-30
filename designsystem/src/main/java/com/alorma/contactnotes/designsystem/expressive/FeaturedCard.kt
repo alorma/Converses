@@ -80,7 +80,8 @@ fun FeaturedCard(
           text = overline,
           style = ExpressiveType.overline,
           color = palette.onFeatured.copy(alpha = 0.9f),
-          maxLines = 1,
+          // Amb un nom llarg o la lletra gran, el canal i el temps passen a la línia següent en lloc de perdre's
+          maxLines = 3,
           overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.size(12.dp))

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -535,7 +534,7 @@ private fun PersonRowContent(
         text = person.name.uppercase(),
         style = ExpressiveType.overline,
         color = accent,
-        maxLines = 1,
+        maxLines = if (stacked) 2 else 1,
         overflow = TextOverflow.Ellipsis,
       )
       if (person.isProtected) {
@@ -579,12 +578,13 @@ private fun TasksPill(count: Int) {
     modifier = Modifier.clearAndSetSemantics { contentDescription = description },
   ) {
     Row(
-      modifier = Modifier.height(20.dp).padding(start = 4.dp, end = 7.dp),
+      // Mínima, no fixa: amb la lletra gran la pastilla creix en lloc de tallar el nombre
+      modifier = Modifier.heightIn(min = 20.dp).padding(start = 4.dp, end = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
       Icon(Icons.Rounded.Flag, contentDescription = null, modifier = Modifier.size(14.dp))
-      Text(text = count.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+      Text(text = count.toString(), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
     }
   }
 }

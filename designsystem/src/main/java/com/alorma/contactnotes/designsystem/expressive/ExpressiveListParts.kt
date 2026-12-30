@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,24 +93,27 @@ fun GroupHeader(
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    // La insígnia de Material (`Badge`) és de 16 dp; aquesta és una `Surface` de 34 dp (decisió de disseny).
+    // La insígnia de Material (`Badge`) és de 16 dp; aquesta és una `Surface` de 34 dp (decisió de disseny), que
+    // creix amb tres xifres o amb la lletra gran
     Surface(
       modifier =
-        Modifier.size(34.dp).clearAndSetSemantics { contentDescription = countDescription },
+        Modifier
+          .defaultMinSize(minWidth = 34.dp, minHeight = 34.dp)
+          .clearAndSetSemantics { contentDescription = countDescription },
       shape = RoundedCornerShape(11.dp),
       color = MaterialTheme.colorScheme.secondaryContainer,
       contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
       Box(contentAlignment = Alignment.Center) {
-        Text(count.toString(), style = BadgeNumberStyle)
+        Text(count.toString(), style = BadgeNumberStyle, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
       }
     }
     WideTitle(
       text = title,
+      modifier = Modifier.weight(1f, fill = false),
       color = MaterialTheme.colorScheme.onBackground,
       maxSize = 34.sp,
       minSize = 34.sp,
-      maxLines = 1,
     )
   }
 }
