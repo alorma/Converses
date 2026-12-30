@@ -3,28 +3,36 @@ package com.alorma.contactnotes.ui.entry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,10 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -49,14 +57,16 @@ import com.alorma.contactnotes.data.db.color
 import com.alorma.contactnotes.data.db.shape
 import com.alorma.contactnotes.data.tracking.EventTracker
 import com.alorma.contactnotes.designsystem.components.Avatar
-import com.alorma.contactnotes.designsystem.components.ConversesSaveButton
-import com.alorma.contactnotes.designsystem.components.ConversesTopBar
 import com.alorma.contactnotes.designsystem.components.GroupedListDefaults
-import com.alorma.contactnotes.designsystem.components.rememberTopBarScrollBehavior
-import com.alorma.contactnotes.designsystem.theme.PersonTheme
+import com.alorma.contactnotes.designsystem.expressive.Expressive
+import com.alorma.contactnotes.designsystem.expressive.ExpressiveType
+import com.alorma.contactnotes.designsystem.expressive.PersonExpressiveTheme
+import com.alorma.contactnotes.designsystem.expressive.WideTitle
+import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.shared.initialsOf
+import com.alorma.contactnotes.ui.navigation.currentWindowIsShort
 import com.alorma.contactnotes.ui.navigation.isOnlyUrl
 import com.alorma.contactnotes.ui.tracking.Actions
 import com.alorma.contactnotes.ui.tracking.EntryMode
@@ -97,6 +107,7 @@ class QuickNoteViewModel(
   private val selectedId = MutableStateFlow<Long?>(null)
   private val pendingId = MutableStateFlow<Long?>(null)
   private val unlocked = MutableStateFlow<Set<Long>>(emptySet())
+  private var saving = false
 
   init {
     if (initialPersonId > 0) request(initialPersonId)
@@ -162,6 +173,9 @@ class QuickNoteViewModel(
     occurredAt: Long?,
     onSaved: () -> Unit,
   ) {
+    // «Desa» es pot tornar a tocar mentre s'escriu i mentre la pantalla marxa: l'entrada es desa un sol cop
+    if (saving) return
+    saving = true
     viewModelScope.launch {
       repository.addEntry(
         EntryEntity(
@@ -193,6 +207,7 @@ fun importedKind(
     else -> EntryKind.SAID
   }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickNoteScreen(
   personId: Long,
@@ -225,6 +240,8 @@ fun QuickNoteScreen(
     onSave = { person, channel ->
       viewModel.save(person.id, form.kind, channel, form.text.trim(), form.occurredAt, onClose)
     },
+    shortWindow = currentWindowIsShort(),
+    typing = WindowInsets.isImeVisible,
   )
 }
 
@@ -240,6 +257,10 @@ fun QuickNoteContent(
   customChannels: CustomChannelsUi = CustomChannelsUi(),
   onOpenPro: () -> Unit = {},
   onPickerOpened: () -> Unit = {},
+  /** Finestra baixa: el títol va a la barra i la fila de «Desa» es desplaça amb el formulari, per deixar lloc al text. */
+  shortWindow: Boolean = false,
+  /** Teclat obert: en una finestra baixa la barra s'amaga, perquè si no taparia el que s'escriu. */
+  typing: Boolean = false,
 ) {
   val selected = state.selected
   val channel =
@@ -263,6 +284,8 @@ fun QuickNoteContent(
   LaunchedEffect(selected?.id) {
     if (pickedFromChip && selected != null) {
       form.kind = EntryKind.HEARD
+      // L'ha triat l'usuari: el valor per defecte d'un text importat (aquí sota) no l'ha de canviar
+      form.kindTouched = true
       pickedFromChip = false
     }
   }
@@ -274,29 +297,53 @@ fun QuickNoteContent(
     }
   }
 
-  PersonTheme(selected?.color) {
-    val scrollBehavior = rememberTopBarScrollBehavior()
+  PersonExpressiveTheme(selected?.color) {
+    val palette = rememberPersonPalette(selected?.color)
+    val title: @Composable (Modifier) -> Unit = { modifier ->
+      WideTitle(
+        text = stringResource(R.string.quick_note),
+        modifier = modifier,
+        color = Expressive.colors.ink,
+        maxSize = if (shortWindow) 24.sp else 38.sp,
+        minSize = if (shortWindow) 18.sp else 28.sp,
+        maxLines = if (shortWindow) 1 else 2,
+      )
+    }
+    val saveRow: @Composable (Modifier) -> Unit = { modifier ->
+      EntrySaveRow(
+        state = form,
+        canSave = form.canSave && selected != null,
+        saveDescription = stringResource(R.string.save),
+        onSave = { if (selected != null) onSave(selected, channel) },
+        modifier = modifier,
+      )
+    }
     Scaffold(
-      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-      containerColor = MaterialTheme.colorScheme.surface,
+      containerColor = palette.detailBackground,
+      contentColor = MaterialTheme.colorScheme.onSurface,
       contentWindowInsets = WindowInsets.navigationBars,
-      topBar = {
-        ConversesTopBar(
-          title = stringResource(R.string.quick_note),
-          scrollBehavior = scrollBehavior,
-          navigationIcon = {
-            FilledTonalIconButton(onClick = onClose) {
-              Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
-            }
-          },
-          actions = {
-            ConversesSaveButton(
-              onClick = { if (selected != null) onSave(selected, channel) },
-              enabled = form.canSave && selected != null,
-              modifier = Modifier.padding(end = 8.dp),
-            ) { Text(stringResource(R.string.save), fontWeight = FontWeight.Bold) }
-          },
-        )
+      topBar = topBar@{
+        if (shortWindow && typing) return@topBar
+        Column {
+          TopAppBar(
+            title = { if (shortWindow) title(Modifier.padding(start = 8.dp)) },
+            navigationIcon = {
+              FilledIconButton(
+                onClick = onClose,
+                modifier = Modifier.padding(start = 8.dp).size(48.dp),
+                colors =
+                  IconButtonDefaults.filledIconButtonColors(
+                    containerColor = Expressive.colors.neutral,
+                    contentColor = Expressive.colors.ink,
+                  ),
+              ) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
+              }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+          )
+          if (!shortWindow) title(Modifier.padding(horizontal = 20.dp))
+        }
       },
     ) { padding ->
       Column(
@@ -305,34 +352,41 @@ fun QuickNoteContent(
             .fillMaxSize()
             .padding(padding)
             .consumeWindowInsets(padding)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .imePadding(),
       ) {
-        EntryForm(
-          state = form,
-          person = selected,
-          channel = channel,
-          onChannelChange = { form.channel = it },
-          customChannels = customChannels,
-          onOpenPro = onOpenPro,
-          onPickPerson = {
-            pickedFromChip = true
-            openPicker()
-          },
-          textFooter = { PasteButton(onPasted = { form.text = pasteInto(form.text, it) }) },
-          header = {
-            PersonPicker(
-              selected = selected,
-              noPeople = noPeople,
-              onClick = {
-                pickedFromChip = false
-                openPicker()
-              },
-            )
-          },
-        )
+        Column(
+          modifier =
+            Modifier
+              .weight(1f)
+              .verticalScroll(rememberScrollState())
+              .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+        ) {
+          EntryForm(
+            state = form,
+            person = selected,
+            channel = channel,
+            onChannelChange = { form.channel = it },
+            customChannels = customChannels,
+            onOpenPro = onOpenPro,
+            onPickPerson = {
+              pickedFromChip = true
+              openPicker()
+            },
+            textFooter = { PasteButton(onPasted = { form.text = pasteInto(form.text, it) }, expressive = true) },
+            header = {
+              WithWhomRow(
+                selected = selected,
+                noPeople = noPeople,
+                onClick = {
+                  pickedFromChip = false
+                  openPicker()
+                },
+              )
+            },
+          )
+          if (shortWindow) saveRow(Modifier.padding(top = 16.dp, bottom = 4.dp))
+        }
+        if (!shortWindow) saveRow(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
       }
     }
     if (showSheet) {
@@ -406,6 +460,58 @@ internal fun PersonPicker(
         )
       }
       Icon(Icons.Rounded.UnfoldMore, contentDescription = null)
+    }
+  }
+}
+
+/**
+ * Fila «AMB QUI» de la nota ràpida (14d): 64 dp, radi 32, amb l'avatar de la persona (o un cercle amb `person_add`),
+ * el nom i `unfold_more`. Obre el selector de persones. `PersonPicker` es queda per a les tasques.
+ */
+@Composable
+internal fun WithWhomRow(
+  selected: PersonEntity?,
+  noPeople: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = Expressive.colors
+  val palette = rememberPersonPalette(selected?.color)
+  Surface(
+    onClick = onClick,
+    modifier = modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(32.dp),
+    color = palette.surface,
+    contentColor = colors.ink,
+  ) {
+    Row(
+      modifier = Modifier.heightIn(min = 64.dp).padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      if (selected != null) {
+        Avatar(initialsOf(selected.name), selected.shape, selected.color, size = 48.dp, locked = selected.isProtected)
+      } else {
+        Surface(shape = CircleShape, color = colors.background, modifier = Modifier.size(48.dp)) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(24.dp))
+          }
+        }
+      }
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = stringResource(R.string.quick_with_whom).uppercase(),
+          style = ExpressiveType.overline,
+          color = if (selected != null) palette.accent else colors.inkSecondary,
+        )
+        Text(
+          text = selected?.name ?: stringResource(if (noPeople) R.string.create_first_person else R.string.pick_person),
+          fontSize = 17.sp,
+          fontWeight = FontWeight(800),
+          color = if (selected != null) colors.ink else colors.inkSecondary,
+        )
+      }
+      Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = colors.inkSecondary)
     }
   }
 }

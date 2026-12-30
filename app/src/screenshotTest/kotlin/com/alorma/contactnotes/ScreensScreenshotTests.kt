@@ -49,13 +49,18 @@ import com.alorma.contactnotes.ui.paywall.PaywallOwnedPreview
 import com.alorma.contactnotes.ui.paywall.PaywallPreview
 import com.alorma.contactnotes.ui.people.PeopleListScreenArchivedPreview
 import com.alorma.contactnotes.ui.people.PeopleListScreenEmptyPreview
+import com.alorma.contactnotes.ui.people.PeopleListScreenFeaturedHugeFontPreview
 import com.alorma.contactnotes.ui.people.PeopleListScreenLoadedPreview
+import com.alorma.contactnotes.ui.people.PeopleListScreenProtectedNewestPreview
 import com.alorma.contactnotes.ui.people.PeopleListScreenTasksPreview
 import com.alorma.contactnotes.ui.person.AvatarColorProvider
 import com.alorma.contactnotes.ui.person.ConfirmDeleteDialogPreview
-import com.alorma.contactnotes.ui.person.EntryActionsDayPreview
-import com.alorma.contactnotes.ui.person.EntryActionsSinglePreview
+import com.alorma.contactnotes.ui.person.EntryScreenHeardPreview
+import com.alorma.contactnotes.ui.person.EntryScreenLongPreview
+import com.alorma.contactnotes.ui.person.EntryScreenNotePreview
 import com.alorma.contactnotes.ui.person.MoveEntryDialogPreview
+import com.alorma.contactnotes.ui.person.PersonDetailExpressiveHugeFontPreview
+import com.alorma.contactnotes.ui.person.PersonDetailExpressiveNeutralPreview
 import com.alorma.contactnotes.ui.person.PersonDetailScreenCustomChannelPreview
 import com.alorma.contactnotes.ui.person.PersonDetailScreenEmptyPreview
 import com.alorma.contactnotes.ui.person.PersonDetailScreenFilteredEmptyPreview
@@ -104,6 +109,16 @@ annotation class ScreenPreviews
   uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL,
 )
 annotation class TallScreenPreviews
+
+/** Només en fosc, per a les captures que ja són específiques del mode. */
+@Preview(
+  name = "Dark",
+  locale = "en",
+  widthDp = 411,
+  heightDp = 891,
+  uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL,
+)
+annotation class DarkScreenPreviews
 
 /** Font gran, per veure que els textos no es tallen. Només en clar i en anglès. */
 @Preview(name = "FontScale2", locale = "en", widthDp = 411, heightDp = 891, fontScale = 2f)
@@ -160,6 +175,14 @@ class ScreensScreenshotTests {
     AppShellPeoplePreview()
   }
 
+  @Preview(name = "Narrow es", locale = "es", widthDp = 360, heightDp = 780)
+  @Preview(name = "Narrow FontScale2", locale = "en", widthDp = 360, heightDp = 780, fontScale = 2f)
+  @PreviewTest
+  @Composable
+  fun appShellPeopleNarrow() {
+    AppShellPeoplePreview()
+  }
+
   @TabletPortraitPreviews
   @PreviewTest
   @Composable
@@ -209,6 +232,27 @@ class ScreensScreenshotTests {
     PeopleListScreenLoadedPreview()
   }
 
+  @LargeFontScreenPreviews
+  @PreviewTest
+  @Composable
+  fun peopleListHugeFont() {
+    PeopleListScreenLoadedPreview()
+  }
+
+  @LargeFontScreenPreviews
+  @PreviewTest
+  @Composable
+  fun peopleListFeaturedHugeFont() {
+    PeopleListScreenFeaturedHugeFontPreview()
+  }
+
+  @ScreenPreviews
+  @PreviewTest
+  @Composable
+  fun peopleListProtectedNewest() {
+    PeopleListScreenProtectedNewestPreview()
+  }
+
   @ScreenPreviews
   @PreviewTest
   @Composable
@@ -229,6 +273,20 @@ class ScreensScreenshotTests {
   @Composable
   fun personDetailLoaded() {
     PersonDetailScreenLoadedPreview()
+  }
+
+  @LargeFontScreenPreviews
+  @PreviewTest
+  @Composable
+  fun personDetailExpressiveHugeFont() {
+    PersonDetailExpressiveHugeFontPreview()
+  }
+
+  @DarkScreenPreviews
+  @PreviewTest
+  @Composable
+  fun personDetailExpressiveNeutralDark() {
+    PersonDetailExpressiveNeutralPreview()
   }
 
   @ScreenPreviews
@@ -462,15 +520,22 @@ class ScreensScreenshotTests {
   @ScreenPreviews
   @PreviewTest
   @Composable
-  fun entryActionsSingle() {
-    EntryActionsSinglePreview()
+  fun entryScreen() {
+    EntryScreenHeardPreview()
   }
 
-  @ScreenPreviews
+  @DarkScreenPreviews
   @PreviewTest
   @Composable
-  fun entryActionsDay() {
-    EntryActionsDayPreview()
+  fun entryScreenNoteDark() {
+    EntryScreenNotePreview()
+  }
+
+  @LargeFontScreenPreviews
+  @PreviewTest
+  @Composable
+  fun entryScreenHugeFont() {
+    EntryScreenLongPreview()
   }
 
   @TabletLandscapePreviews

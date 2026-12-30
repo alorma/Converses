@@ -10,12 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -152,22 +149,6 @@ internal fun ColorSwatchesPreview() {
 
 @Preview
 @Composable
-internal fun FloatingToolbarPreview() {
-  ConversesPreviewSurface {
-    ConversesFloatingToolbar(
-      fabIcon = Icons.Rounded.EditNote,
-      fabContentDescription = "Quick note",
-      onFabClick = {},
-      modifier = Modifier.width(360.dp),
-    ) {
-      ToolbarDestination(icon = Icons.Rounded.Groups, contentDescription = "People", selected = true, onClick = {})
-      ToolbarDestination(icon = Icons.Rounded.Settings, contentDescription = "Settings", selected = false, onClick = {})
-    }
-  }
-}
-
-@Preview
-@Composable
 internal fun GroupedListPreview() {
   ConversesPreviewSurface {
     GroupedList(items = listOf("Birthday", "Work", "Allergies"), modifier = Modifier.width(360.dp)) { label ->
@@ -176,38 +157,6 @@ internal fun GroupedListPreview() {
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
       )
-    }
-  }
-}
-
-private val PreviewFacts =
-  listOf(
-    FactItem("Character", "Bren, dwarf blacksmith, 140 years old"),
-    FactItem("Origin", "Northern lands"),
-    FactItem("Real job", "Only knows he \"works with computers\" and not much else, so don't ask"),
-  )
-
-@Preview
-@Composable
-internal fun CollapsibleFactsPreview() {
-  ConversesPreviewSurface {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-      CollapsibleFacts(
-        PreviewFacts,
-        expanded = false,
-        onToggle = {},
-        lessLabel = "Less",
-        toggleDescription = "Show facts",
-      )
-      CollapsibleFacts(
-        PreviewFacts,
-        expanded = true,
-        onToggle = {},
-        lessLabel = "Less",
-        toggleDescription = "Hide facts",
-      )
-      CollapsibleFacts(PreviewFacts.take(1), expanded = false, onToggle = {
-      }, lessLabel = "Less", toggleDescription = "Show facts")
     }
   }
 }

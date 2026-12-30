@@ -206,4 +206,38 @@ class TopLevelBackStackTest {
 
     assertEquals(listOf<NavKey>(PeopleRoute, PersonRoute(1)), stack.backStack)
   }
+
+  @Test
+  fun `opening another person replaces the entry and the person on top`() {
+    val stack = stackOf()
+    stack.navigate(PersonRoute(1))
+    stack.navigate(EntryRoute(1, 5))
+
+    stack.openPerson(PersonRoute(2))
+
+    assertEquals(listOf<NavKey>(PeopleRoute, PersonRoute(2)), stack.backStack)
+  }
+
+  @Test
+  fun `forgetting a person drops its entry routes`() {
+    val stack = stackOf()
+    stack.navigate(PersonRoute(1))
+    stack.navigate(EntryRoute(1, 5))
+
+    stack.forgetPerson(1)
+
+    assertEquals(listOf<NavKey>(PeopleRoute), stack.backStack)
+  }
+
+  @Test
+  fun `dismissing an entry route removes only that route`() {
+    val stack = stackOf()
+    stack.navigate(PersonRoute(1))
+    stack.navigate(EntryRoute(1, 5))
+    stack.navigate(QuickNoteRoute(1))
+
+    stack.dismiss(EntryRoute(1, 5))
+
+    assertEquals(listOf<NavKey>(PeopleRoute, PersonRoute(1), QuickNoteRoute(1)), stack.backStack)
+  }
 }

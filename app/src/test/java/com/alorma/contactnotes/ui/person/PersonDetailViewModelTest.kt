@@ -7,6 +7,7 @@ import com.alorma.contactnotes.testing.FakeDb
 import com.alorma.contactnotes.testing.MainDispatcherRule
 import com.alorma.contactnotes.testing.RecordingTracker
 import com.alorma.contactnotes.ui.entry.EntryChannel
+import com.alorma.contactnotes.ui.entry.WhenChoice
 import com.alorma.contactnotes.ui.tracking.EntryMode
 import java.time.LocalDate
 import java.time.ZoneId
@@ -204,12 +205,33 @@ class PersonDetailViewModelTest {
     }
 
   @Test
-  fun updateEntryKeepsTheDateWhenNoneIsGiven() =
+  fun updateEntryWithoutADateMeansNow() =
+    runTest {
+      val entry = db.addEntry(person.id, occurredAt = 7_000)
+      val vm = viewModel()
+      val before = System.currentTimeMillis()
+
+      vm.updateEntry(entry, EntryKind.HEARD, EntryChannel(ChannelType.SOCIAL), "edited", occurredAt = null)
+
+      val updated =
+        vm.uiState.value.entries
+          .single()
+      assertTrue(updated.occurredAt >= before)
+    }
+
+  @Test
+  fun updateEntryKeepsTheStoredDateOfAnUntouchedForm() =
     runTest {
       val entry = db.addEntry(person.id, occurredAt = 7_000)
       val vm = viewModel()
 
-      vm.updateEntry(entry, EntryKind.HEARD, EntryChannel(ChannelType.SOCIAL), "edited", occurredAt = null)
+      vm.updateEntry(
+        entry,
+        EntryKind.HEARD,
+        EntryChannel(ChannelType.SOCIAL),
+        "edited",
+        occurredAt = WhenChoice.Stored(entry.occurredAt).at,
+      )
 
       val updated =
         vm.uiState.value.entries

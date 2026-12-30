@@ -6,6 +6,7 @@ import com.alorma.contactnotes.ui.navigation.ArchivedRoute
 import com.alorma.contactnotes.ui.navigation.CustomChannelsRoute
 import com.alorma.contactnotes.ui.navigation.EditPersonRoute
 import com.alorma.contactnotes.ui.navigation.EnterWordsRoute
+import com.alorma.contactnotes.ui.navigation.EntryRoute
 import com.alorma.contactnotes.ui.navigation.OnboardingRoute
 import com.alorma.contactnotes.ui.navigation.PaywallRoute
 import com.alorma.contactnotes.ui.navigation.PeopleRoute
@@ -79,6 +80,7 @@ private fun mode(creating: Boolean) = if (creating) "create" else "edit"
 
 /**
  * La [Screen] de cada ruta. `null` per a [PersonLockedRoute]: registrar-la diria que l'usuari té persones protegides.
+ * També per a [EntryRoute]: no és cap pantalla del catàleg i en obrir-la ja s'envia `Actions.EntryMenuOpened`.
  * El text compartit de [QuickNoteRoute] no s'envia mai; només si n'hi ha.
  */
 fun AppRoute.toScreen(): Screen? =
@@ -90,6 +92,7 @@ fun AppRoute.toScreen(): Screen? =
     is PersonLockedRoute -> null
     is EditPersonRoute -> Screens.EditPerson(creating = personId == 0L)
     is QuickNoteRoute -> Screens.QuickNote(withPerson = personId != 0L, shared = sharedText != null)
+    is EntryRoute -> null
     is TaskRoute -> Screens.Task(creating = taskId == 0L)
     is PaywallRoute -> Screens.Paywall(highlight)
     SettingsRoute -> Screens.Settings()

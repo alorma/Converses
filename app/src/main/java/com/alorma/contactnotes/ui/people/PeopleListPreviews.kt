@@ -26,7 +26,7 @@ private fun PeopleListScreenPreview(
 @Composable
 internal fun PeopleListScreenLoadedPreview() {
   PeopleListScreenPreview(
-    PeopleListUiState(people = PreviewData.people, total = PreviewData.people.size, isLoading = false),
+    PeopleListUiState(people = PreviewData.listPeople, total = PreviewData.listPeople.size, isLoading = false),
   )
 }
 
@@ -36,13 +36,18 @@ internal fun PeopleListScreenLoadedPreview() {
 internal fun PeopleListScreenPanePreview() {
   ConversesPreviewTheme {
     PeopleListScreen(
-      state = PeopleListUiState(people = PreviewData.people, total = PreviewData.people.size, isLoading = false),
+      state =
+        PeopleListUiState(
+          people = PreviewData.listPeople,
+          total = PreviewData.listPeople.size,
+          isLoading = false,
+        ),
       archived = false,
       onFilterToggled = {},
       onPersonClick = {},
       onNewPerson = {},
       inPane = true,
-      selectedPersonId = PreviewData.people[2].person.id,
+      selectedPersonId = PreviewData.listPeople[2].person.id,
     )
   }
 }
@@ -57,7 +62,7 @@ internal fun PeopleListScreenEmptyPreview() {
 @Composable
 internal fun PeopleListScreenArchivedPreview() {
   PeopleListScreenPreview(
-    PeopleListUiState(people = PreviewData.people.take(2), total = 2, isLoading = false),
+    PeopleListUiState(people = PreviewData.listPeople.take(2), total = 2, isLoading = false),
     archived = true,
   )
 }
@@ -66,8 +71,8 @@ internal fun PeopleListScreenArchivedPreview() {
 @Preview
 @Composable
 internal fun PeopleListScreenTasksPreview() {
-  val counts = listOf(2, 3, 1)
-  val people = PreviewData.people.mapIndexed { index, item -> item.copy(openTasks = counts.getOrElse(index) { 0 }) }
+  val counts = listOf(2, 3, 1, 0, 0, 4)
+  val people = PreviewData.listPeople.mapIndexed { index, item -> item.copy(openTasks = counts.getOrElse(index) { 0 }) }
   PeopleListScreenPreview(
     PeopleListUiState(people = people, total = people.size, isLoading = false),
   )
@@ -79,7 +84,12 @@ internal fun PeopleListScreenTasksPreview() {
 internal fun PeopleListScreenSyncRemovedPreview() {
   ConversesPreviewTheme {
     PeopleListScreen(
-      state = PeopleListUiState(people = PreviewData.people, total = PreviewData.people.size, isLoading = false),
+      state =
+        PeopleListUiState(
+          people = PreviewData.listPeople,
+          total = PreviewData.listPeople.size,
+          isLoading = false,
+        ),
       archived = false,
       onFilterToggled = {},
       onPersonClick = {},
@@ -96,7 +106,12 @@ internal fun PeopleListScreenSyncRemovedPreview() {
 internal fun PeopleListScreenSyncPreview() {
   ConversesPreviewTheme {
     PeopleListScreen(
-      state = PeopleListUiState(people = PreviewData.people, total = PreviewData.people.size, isLoading = false),
+      state =
+        PeopleListUiState(
+          people = PreviewData.listPeople,
+          total = PreviewData.listPeople.size,
+          isLoading = false,
+        ),
       archived = false,
       onFilterToggled = {},
       onPersonClick = {},
@@ -104,4 +119,31 @@ internal fun PeopleListScreenSyncPreview() {
       syncIndicator = SyncIndicatorState.NeedsKey("B"),
     )
   }
+}
+
+/** La targeta destacada amb la lletra al doble i una cita llarga: creix, la cita es talla i la galeta es queda a baix. */
+@Preview
+@Composable
+internal fun PeopleListScreenFeaturedHugeFontPreview() {
+  val newest = checkNotNull(PreviewData.listPeople.featured())
+  val long =
+    "We talked for hours about the trip, the budget, who would drive, where we would sleep and what " +
+      "to do if it rained all week, and in the end nothing was decided."
+  val people =
+    PreviewData.listPeople.map {
+      if (it.person.id == newest.person.id) it.copy(lastEntry = it.lastEntry?.copy(text = long)) else it
+    }
+  PeopleListScreenPreview(PeopleListUiState(people = people, total = people.size, isLoading = false))
+}
+
+/** La persona de l'entrada més recent és protegida: la targeta no en mostra res i surt la següent. */
+@Preview
+@Composable
+internal fun PeopleListScreenProtectedNewestPreview() {
+  val newest = checkNotNull(PreviewData.listPeople.featured())
+  val people =
+    PreviewData.listPeople.map {
+      if (it.person.id == newest.person.id) it.copy(person = it.person.copy(isProtected = true)) else it
+    }
+  PeopleListScreenPreview(PeopleListUiState(people = people, total = people.size, isLoading = false))
 }

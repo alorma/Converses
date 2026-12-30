@@ -28,8 +28,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
@@ -46,6 +49,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.alorma.contactnotes.data.db.PersonEntity
 import com.alorma.contactnotes.data.settings.SecureWindow
 import com.alorma.contactnotes.data.tracking.ConsentManager
+import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.consent.ConsentSheet
 import com.alorma.contactnotes.ui.edit.EditPersonScreen
 import com.alorma.contactnotes.ui.entry.PersonSelectionBridge
@@ -58,6 +62,7 @@ import com.alorma.contactnotes.ui.navigation.DetailPanel
 import com.alorma.contactnotes.ui.navigation.EditPersonRoute
 import com.alorma.contactnotes.ui.navigation.EmptyDetailPane
 import com.alorma.contactnotes.ui.navigation.EnterWordsRoute
+import com.alorma.contactnotes.ui.navigation.EntryRoute
 import com.alorma.contactnotes.ui.navigation.FormDialogFrame
 import com.alorma.contactnotes.ui.navigation.FormDialogProperties
 import com.alorma.contactnotes.ui.navigation.OnboardingRoute
@@ -66,6 +71,7 @@ import com.alorma.contactnotes.ui.navigation.PeopleRoute
 import com.alorma.contactnotes.ui.navigation.PersonLockedRoute
 import com.alorma.contactnotes.ui.navigation.PersonRoute
 import com.alorma.contactnotes.ui.navigation.QuickNoteRoute
+import com.alorma.contactnotes.ui.navigation.ScopedViewModelStore
 import com.alorma.contactnotes.ui.navigation.ScreenWidth
 import com.alorma.contactnotes.ui.navigation.SecurityWordsRoute
 import com.alorma.contactnotes.ui.navigation.SettingsRoute
@@ -82,6 +88,7 @@ import com.alorma.contactnotes.ui.onboarding.OnboardingScreen
 import com.alorma.contactnotes.ui.paywall.PaywallScreen
 import com.alorma.contactnotes.ui.paywall.ProBenefit
 import com.alorma.contactnotes.ui.people.PeopleListRoute
+import com.alorma.contactnotes.ui.person.EntryDetailRoute
 import com.alorma.contactnotes.ui.person.PersonDetailRoute
 import com.alorma.contactnotes.ui.person.PersonLockedScreen
 import com.alorma.contactnotes.ui.settings.CustomChannelsScreen
@@ -175,7 +182,16 @@ fun AppNavigation(
   val shellNavigation = shellNavigationFor(navigation.backStack, currentScreenWidth(), book = book)
   val quickNote = {
     // Amb una persona oberta al costat, la nota ràpida ja ve amb ella triada (una protegida torna a demanar empremta)
-    val openId = if (twoPane) (navigation.current as? PersonRoute)?.id else null
+    val openId =
+      if (twoPane) {
+        when (val route = navigation.current) {
+          is PersonRoute -> route.id
+          is EntryRoute -> route.personId
+          else -> null
+        }
+      } else {
+        null
+      }
     navigation.navigate(QuickNoteRoute(personId = openId ?: 0L))
   }
 
@@ -196,6 +212,42 @@ fun AppNavigation(
   }
 
   SyncPromptsEffect(navigation)
+
+  // La persona destacada del llistat de Persones: amb dos panells i cap persona oberta, el detall la mostra
+  var featuredId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+  @Composable
+  fun PersonDetailPane(
+    personId: Long,
+    openNewEntry: Boolean,
+    onPersonGone: () -> Unit,
+    placeholder: Boolean = false,
+    newEntryAs: EntryKind? = null,
+  ) {
+    DetailPanel(inPane = twoPane) {
+      PersonDetailRoute(
+        personId = personId,
+        placeholder = placeholder,
+        openNewEntry = openNewEntry,
+        newEntryAs = newEntryAs,
+        onNewEntryElsewhere = { kind ->
+          navigation.openPerson(PersonRoute(personId, openNewEntry = true, newEntryAs = kind))
+        },
+        onBack = { navigation.pop() },
+        onEdit = { focus -> navigation.navigate(EditPersonRoute(personId, focus = focus)) },
+        onOpenPro = { navigation.navigate(PaywallRoute(it)) },
+        onNewTask = { navigation.navigate(TaskRoute(personId)) },
+        onOpenTask = { navigation.navigate(TaskRoute(personId, it.id)) },
+        onOpenEntry = {
+          // Des del panell del destacat no hi ha cap PersonRoute a sota: se n.obre una perquè 14c en tingui
+          if (placeholder) navigation.openPerson(PersonRoute(personId))
+          navigation.navigate(EntryRoute(personId, it.id))
+        },
+        inPane = twoPane,
+        onPersonGone = onPersonGone,
+      )
+    }
+  }
 
   AppShell(
     currentTab = navigation.currentTab,
@@ -233,14 +285,29 @@ fun AppNavigation(
             )
           }
           entry<PeopleRoute>(
-            metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { EmptyDetailPane() }),
+            metadata =
+              ListDetailSceneStrategy.listPane(
+                detailPlaceholder = {
+                  // `key`: si la destacada canvia, el detall en comença un de nou amb la persona nova
+                  featuredId?.let { id ->
+                    key(id) {
+                      // Fora de qualsevol entrada de la pila: el seu ViewModel es buida quan el panell marxa
+                      ScopedViewModelStore {
+                        PersonDetailPane(id, openNewEntry = false, onPersonGone = {}, placeholder = true)
+                      }
+                    }
+                  } ?: EmptyDetailPane()
+                },
+              ),
           ) {
             PeopleListRoute(
               archived = false,
               onPersonClick = openPerson,
               onNewPerson = newPerson,
+              onAddEntry = { navigation.navigate(QuickNoteRoute(personId = it.id)) },
+              onFeaturedChanged = { featuredId = it },
               inPane = twoPane,
-              selectedPersonId = navigation.openPersonId,
+              selectedPersonId = navigation.openPersonId ?: featuredId,
               onOpenSync = openSync,
             )
           }
@@ -262,7 +329,7 @@ fun AppNavigation(
                 personId = route.personId,
                 sharedText = route.sharedText,
                 // Entrat des d'una altra app: tancar torna a l'app d'origen
-                onClose = { if (imported) activity?.finish() else navigation.pop() },
+                onClose = { if (imported) activity?.finish() else navigation.dismiss(route) },
                 onNewPerson = { navigation.navigate(EditPersonRoute(returnSelection = true)) },
                 onOpenPro = { navigation.navigate(PaywallRoute(ProBenefit.Channels)) },
               )
@@ -331,17 +398,24 @@ fun AppNavigation(
             }
           }
           entry<PersonRoute>(metadata = ListDetailSceneStrategy.detailPane()) { route ->
+            PersonDetailPane(
+              personId = route.id,
+              openNewEntry = route.openNewEntry,
+              newEntryAs = route.newEntryAs,
+              onPersonGone = { navigation.forgetPerson(route.id) },
+            )
+          }
+          entry<EntryRoute>(metadata = ListDetailSceneStrategy.detailPane()) { route ->
             DetailPanel(inPane = twoPane) {
-              PersonDetailRoute(
-                personId = route.id,
-                openNewEntry = route.openNewEntry,
-                onBack = { navigation.pop() },
-                onEdit = { focus -> navigation.navigate(EditPersonRoute(route.id, focus = focus)) },
+              EntryDetailRoute(
+                personId = route.personId,
+                entryId = route.entryId,
+                // `dismiss` i no `pop`: un segon toc durant l'animació de sortida no ha de treure també la persona
+                onBack = { navigation.dismiss(route) },
+                onEntryGone = { navigation.dismiss(route) },
                 onOpenPro = { navigation.navigate(PaywallRoute(it)) },
-                onNewTask = { navigation.navigate(TaskRoute(route.id)) },
-                onOpenTask = { navigation.navigate(TaskRoute(route.id, it.id)) },
+                onPersonGone = { navigation.forgetPerson(route.personId) },
                 inPane = twoPane,
-                onPersonGone = { navigation.forgetPerson(route.id) },
               )
             }
           }

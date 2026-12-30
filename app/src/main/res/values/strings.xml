@@ -7,15 +7,15 @@
     <string name="detail_empty_description">Their timeline, details and to-dos will show up here.</string>
     <string name="pro_badge" translatable="false">PRO</string>
     <string name="pro_description">Pro feature</string>
-    <plurals name="people_count">
+    <plurals name="people_group_count">
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
     </plurals>
-    <string name="people_count_none">No people yet</string>
     <string name="people_empty_description">Add the first person and start keeping track of what you say to each other and what happens.</string>
     <string name="people_empty">No one here yet</string>
     <string name="no_entries_yet">No entries yet</string>
-    <string name="protected_hint">Protected · tap to unlock</string>
+    <string name="protected_label">Protected</string>
+    <string name="filter_all">All</string>
     <string name="back">Back</string>
     <string name="unlock_title">Unlock %1$s</string>
     <string name="unlock_subtitle">Use your fingerprint to continue</string>
@@ -80,7 +80,6 @@
     <string name="empty_timeline_title">Nothing here yet</string>
     <string name="empty_timeline_body">What did %1$s tell you? What did you tell them? Start here.</string>
     <string name="empty_timeline_new_entry">New entry: %1$s</string>
-    <string name="facts_less">Less</string>
     <string name="facts_show">Show facts</string>
     <string name="facts_hide">Hide facts</string>
     <string name="facts_title">Info</string>
@@ -117,7 +116,6 @@
 
     <string name="new_entry">New entry</string>
     <string name="with_person">with %1$s</string>
-    <string name="note_button">Note</string>
     <string name="close">Close</string>
     <string name="save">Save</string>
     <string name="save_to_timeline">Save to timeline</string>
@@ -165,7 +163,6 @@
     <string name="menu_unarchive">Unarchive</string>
     <string name="filter_archived">Archived</string>
     <string name="archived_empty">You have no archived people</string>
-    <string name="entry_actions">Entry actions</string>
     <string name="entry_edit">Edit</string>
     <string name="entry_copy">Copy text</string>
     <string name="entry_move">Move to another person</string>
@@ -175,6 +172,10 @@
     <string name="save_changes">Save changes</string>
     <string name="move_entry_title">Move to…</string>
     <string name="entry_deleted">Entry deleted</string>
+    <string name="entry_who_heard">%1$s said:</string>
+    <string name="entry_who_said">You said it</string>
+    <string name="entry_day_at">%1$s, at %2$s</string>
+    <string name="entry_back_to_person">Back to %1$s</string>
     <string name="undo">Undo</string>
     <string name="delete_day_title">Delete this day\'s conversation?</string>
     <string name="delete_button">Delete</string>
@@ -184,10 +185,6 @@
     <string name="export_before">Export notes first</string>
     <string name="export_before_summary">A text copy is saved</string>
     <string name="export_title">Notes for %1$s</string>
-    <plurals name="entry_delete_today_summary">
-        <item quantity="one">The entry from today on %2$s</item>
-        <item quantity="other">The %1$d entries from today on %2$s</item>
-    </plurals>
     <plurals name="entry_delete_day_summary">
         <item quantity="one">The entry from this day on %2$s</item>
         <item quantity="other">The %1$d entries from this day on %2$s</item>
@@ -303,6 +300,10 @@
     <string name="custom_channel_delete_body">Its entries will stay in %s.</string>
     <!-- Tasques (Pro) -->
     <string name="task_new">New task</string>
+    <plurals name="who_count_description">
+        <item quantity="one">%1$s, %2$d entry</item>
+        <item quantity="other">%1$s, %2$d entries</item>
+    </plurals>
     <string name="task_edit">Edit task</string>
     <string name="task_text_hint">What do you need to do?</string>
     <string name="task_no_date">No date</string>
@@ -458,4 +459,12 @@
     <string name="sync_out_b">It was removed from another device. The data here stays.</string>
     <string name="sync_rejoin">Rejoin</string>
     <string name="sync_st_out">This device no longer syncs</string>
+    <string name="group_today">Today</string>
+    <string name="group_yesterday">Yesterday</string>
+    <string name="group_this_week">This week</string>
+    <string name="group_month_pattern">LLLL</string>
+    <string name="group_month_other_year_pattern">LLLL yyyy</string>
+    <string name="featured_add_entry">Add an entry for %1$s</string>
+    <string name="featured_quote">“%1$s”</string>
+    <string name="featured_just_now">Just now</string>
 </resources>

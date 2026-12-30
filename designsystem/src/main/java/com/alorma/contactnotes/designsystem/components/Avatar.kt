@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,7 @@ fun Avatar(
   modifier: Modifier = Modifier,
   size: Dp = 48.dp,
   locked: Boolean = false,
+  initialsStyle: TextStyle? = null,
 ) {
   Box(
     modifier =
@@ -69,11 +72,15 @@ fun Avatar(
         modifier = Modifier.size(size * 0.42f),
       )
     } else {
+      // La mida surt del dp de l'avatar (no creix amb la mida de lletra del sistema, si no es retallaria dins la
+      // forma); amb [initialsStyle] (display ample) una mica més petita: 64 sp a 200 dp.
+      val ratio = if (initialsStyle == null) 0.36f else 0.32f
       Text(
         text = initials,
         color = AvatarInitialsColor,
-        fontWeight = FontWeight.Bold,
-        fontSize = with(LocalDensity.current) { (size * 0.36f).toSp() },
+        style = initialsStyle ?: LocalTextStyle.current,
+        fontWeight = if (initialsStyle == null) FontWeight.Bold else null,
+        fontSize = with(LocalDensity.current) { (size * ratio).toSp() },
       )
     }
   }

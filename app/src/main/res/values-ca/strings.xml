@@ -6,15 +6,15 @@
     <string name="detail_empty_title">Tria una persona</string>
     <string name="detail_empty_description">La seva cronologia, les dades i els pendents sortiran aquí.</string>
     <string name="pro_description">Funció Pro</string>
-    <plurals name="people_count">
+    <plurals name="people_group_count">
         <item quantity="one">%d persona</item>
         <item quantity="other">%d persones</item>
     </plurals>
-    <string name="people_count_none">Cap persona encara</string>
     <string name="people_empty_description">Afegeix la primera persona i comença a apuntar què us dieu i què ha passat.</string>
     <string name="people_empty">Encara no hi ha ningú</string>
     <string name="no_entries_yet">Encara no hi ha entrades</string>
-    <string name="protected_hint">Protegida · toca per desbloquejar</string>
+    <string name="protected_label">Protegida</string>
+    <string name="filter_all">Totes</string>
     <string name="back">Enrere</string>
     <string name="unlock_title">Desbloqueja %1$s</string>
     <string name="unlock_subtitle">Fes servir l\'empremta digital per continuar</string>
@@ -79,7 +79,6 @@
     <string name="empty_timeline_title">Encara no hi ha res</string>
     <string name="empty_timeline_body">Què t\'ha explicat %1$s? Què li has dit tu? Comença per aquí.</string>
     <string name="empty_timeline_new_entry">Nova entrada: %1$s</string>
-    <string name="facts_less">Menys</string>
     <string name="facts_show">Mostra les dades</string>
     <string name="facts_hide">Amaga les dades</string>
     <string name="facts_title">Dades</string>
@@ -116,7 +115,6 @@
 
     <string name="new_entry">Nova entrada</string>
     <string name="with_person">amb %1$s</string>
-    <string name="note_button">Nota</string>
     <string name="close">Tanca</string>
     <string name="save">Desa</string>
     <string name="save_to_timeline">Desa a la cronologia</string>
@@ -164,7 +162,6 @@
     <string name="menu_unarchive">Desarxivar</string>
     <string name="filter_archived">Arxivades</string>
     <string name="archived_empty">No tens cap persona arxivada</string>
-    <string name="entry_actions">Accions de l\'entrada</string>
     <string name="entry_edit">Editar</string>
     <string name="entry_copy">Copiar el text</string>
     <string name="entry_move">Moure a una altra persona</string>
@@ -174,6 +171,10 @@
     <string name="save_changes">Desa els canvis</string>
     <string name="move_entry_title">Moure a…</string>
     <string name="entry_deleted">Entrada esborrada</string>
+    <string name="entry_who_heard">%1$s va dir:</string>
+    <string name="entry_who_said">Ho vas dir tu</string>
+    <string name="entry_day_at">%1$s, a les %2$s</string>
+    <string name="entry_back_to_person">Torna a %1$s</string>
     <string name="undo">Desfés</string>
     <string name="delete_day_title">Esborrar la conversa d\'aquest dia?</string>
     <string name="delete_button">Esborra</string>
@@ -183,10 +184,6 @@
     <string name="export_before">Exportar les notes abans</string>
     <string name="export_before_summary">Es guarda una còpia en text</string>
     <string name="export_title">Notes de %1$s</string>
-    <plurals name="entry_delete_today_summary">
-        <item quantity="one">L\'entrada d\'avui a %2$s</item>
-        <item quantity="other">Les %1$d entrades d\'avui a %2$s</item>
-    </plurals>
     <plurals name="entry_delete_day_summary">
         <item quantity="one">L\'entrada d\'aquest dia a %2$s</item>
         <item quantity="other">Les %1$d entrades d\'aquest dia a %2$s</item>
@@ -302,6 +299,10 @@
     <string name="custom_channel_delete_body">Les seves entrades es quedaran a %s.</string>
     <!-- Tasques (Pro) -->
     <string name="task_new">Nova tasca</string>
+    <plurals name="who_count_description">
+        <item quantity="one">%1$s, %2$d entrada</item>
+        <item quantity="other">%1$s, %2$d entrades</item>
+    </plurals>
     <string name="task_edit">Edita la tasca</string>
     <string name="task_text_hint">Què has de fer?</string>
     <string name="task_no_date">Sense data</string>
@@ -457,4 +458,12 @@
     <string name="sync_out_b">L\'han tret des d\'un altre dispositiu. Les dades d\'aquí es queden.</string>
     <string name="sync_rejoin">Torna a entrar</string>
     <string name="sync_st_out">Aquest dispositiu ja no sincronitza</string>
+    <string name="group_today">Avui</string>
+    <string name="group_yesterday">Ahir</string>
+    <string name="group_this_week">Aquesta setmana</string>
+    <string name="group_month_pattern">LLLL</string>
+    <string name="group_month_other_year_pattern">LLLL \'de\' yyyy</string>
+    <string name="featured_add_entry">Afegeix una entrada a %1$s</string>
+    <string name="featured_quote">«%1$s»</string>
+    <string name="featured_just_now">Ara mateix</string>
 </resources>
