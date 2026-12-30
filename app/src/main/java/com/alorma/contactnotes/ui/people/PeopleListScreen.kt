@@ -86,8 +86,10 @@ import com.alorma.contactnotes.designsystem.expressive.FeaturedCard
 import com.alorma.contactnotes.designsystem.expressive.GroupHeader
 import com.alorma.contactnotes.designsystem.expressive.ShapeButton
 import com.alorma.contactnotes.designsystem.expressive.WideTitle
+import com.alorma.contactnotes.designsystem.expressive.expressiveItem
 import com.alorma.contactnotes.designsystem.expressive.rememberAvatarPalette
 import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
+import com.alorma.contactnotes.designsystem.expressive.springEntrance
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.shared.initialsOf
@@ -286,7 +288,7 @@ private fun PeopleListContent(
             item = featured,
             onClick = { onPersonClick(featured.person) },
             onAdd = { onAddEntry(featured.person) },
-            modifier = Modifier.animateItem().padding(bottom = GroupGap),
+            modifier = expressiveItem().padding(bottom = GroupGap).springEntrance(),
           )
         }
       }
@@ -297,13 +299,14 @@ private fun PeopleListContent(
             title = group.period.label(),
             count = count,
             countDescription = pluralStringResource(R.plurals.people_group_count, count, count),
-            modifier = Modifier.padding(top = if (index == 0) 0.dp else GroupGap),
+            modifier = expressiveItem().padding(top = if (index == 0) 0.dp else GroupGap),
           )
         }
         items(group.people, key = { it.person.id }) { item ->
           PersonRow(
             item = item,
             onClick = { onPersonClick(item.person) },
+            modifier = expressiveItem(),
             inPane = inPane,
             selected = inPane && item.person.id == selectedPersonId,
           )
@@ -464,6 +467,7 @@ private fun FilterChips(
 private fun PersonRow(
   item: PersonListItem,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
   inPane: Boolean = false,
   selected: Boolean = false,
 ) {
@@ -473,17 +477,17 @@ private fun PersonRow(
   val shape = RoundedCornerShape(32.dp)
   val colors = CardDefaults.cardColors(containerColor = palette.surface, contentColor = scheme.onSurface)
   val border = if (selected) BorderStroke(2.dp, scheme.primary) else null
-  val modifier = Modifier.fillMaxWidth()
+  val rowModifier = modifier.fillMaxWidth()
   val content: @Composable () -> Unit = { PersonRowContent(item, palette.accent, inPane) }
   if (inPane) {
     Card(
-      modifier = modifier.clip(shape).selectable(selected = selected, onClick = onClick),
+      modifier = rowModifier.clip(shape).selectable(selected = selected, onClick = onClick),
       shape = shape,
       colors = colors,
       border = border,
     ) { content() }
   } else {
-    Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, border = border) { content() }
+    Card(onClick = onClick, modifier = rowModifier, shape = shape, colors = colors, border = border) { content() }
   }
 }
 
