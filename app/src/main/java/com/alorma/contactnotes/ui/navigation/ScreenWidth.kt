@@ -33,6 +33,17 @@ fun screenWidthOf(widthDp: Int): ScreenWidth =
 @Composable
 fun currentScreenWidth(): ScreenWidth = screenWidthOf(currentWindowAdaptiveInfoV2().windowSizeClass.minWidthDp)
 
+private const val ShortMaxHeightDp = 480
+
+fun isShortHeight(heightDp: Int): Boolean = heightDp < ShortMaxHeightDp
+
+/**
+ * Finestra baixa (un mòbil apaïsat): els formularis no hi poden tenir res fix a baix, perquè amb el teclat obert no
+ * quedaria espai per escriure.
+ */
+@Composable
+fun currentWindowIsShort(): Boolean = isShortHeight(currentWindowAdaptiveInfoV2().windowSizeClass.minHeightDp)
+
 /** Navegació principal que [AppShell] dibuixa per a la pantalla de dalt de la pila. */
 enum class ShellNavigation {
   None,

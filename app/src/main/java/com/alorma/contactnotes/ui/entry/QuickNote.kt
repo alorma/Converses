@@ -3,6 +3,7 @@ package com.alorma.contactnotes.ui.entry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -64,6 +66,7 @@ import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.shared.initialsOf
+import com.alorma.contactnotes.ui.navigation.currentWindowIsShort
 import com.alorma.contactnotes.ui.navigation.isOnlyUrl
 import com.alorma.contactnotes.ui.tracking.Actions
 import com.alorma.contactnotes.ui.tracking.EntryMode
@@ -104,6 +107,7 @@ class QuickNoteViewModel(
   private val selectedId = MutableStateFlow<Long?>(null)
   private val pendingId = MutableStateFlow<Long?>(null)
   private val unlocked = MutableStateFlow<Set<Long>>(emptySet())
+  private var saving = false
 
   init {
     if (initialPersonId > 0) request(initialPersonId)
@@ -169,6 +173,9 @@ class QuickNoteViewModel(
     occurredAt: Long?,
     onSaved: () -> Unit,
   ) {
+    // «Desa» es pot tornar a tocar mentre s'escriu i mentre la pantalla marxa: l'entrada es desa un sol cop
+    if (saving) return
+    saving = true
     viewModelScope.launch {
       repository.addEntry(
         EntryEntity(
@@ -200,6 +207,7 @@ fun importedKind(
     else -> EntryKind.SAID
   }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickNoteScreen(
   personId: Long,
@@ -232,6 +240,8 @@ fun QuickNoteScreen(
     onSave = { person, channel ->
       viewModel.save(person.id, form.kind, channel, form.text.trim(), form.occurredAt, onClose)
     },
+    shortWindow = currentWindowIsShort(),
+    typing = WindowInsets.isImeVisible,
   )
 }
 
@@ -247,6 +257,10 @@ fun QuickNoteContent(
   customChannels: CustomChannelsUi = CustomChannelsUi(),
   onOpenPro: () -> Unit = {},
   onPickerOpened: () -> Unit = {},
+  /** Finestra baixa: el títol va a la barra i la fila de «Desa» es desplaça amb el formulari, per deixar lloc al text. */
+  shortWindow: Boolean = false,
+  /** Teclat obert: en una finestra baixa la barra s'amaga, perquè si no taparia el que s'escriu. */
+  typing: Boolean = false,
 ) {
   val selected = state.selected
   val channel =
@@ -270,6 +284,8 @@ fun QuickNoteContent(
   LaunchedEffect(selected?.id) {
     if (pickedFromChip && selected != null) {
       form.kind = EntryKind.HEARD
+      // L'ha triat l'usuari: el valor per defecte d'un text importat (aquí sota) no l'ha de canviar
+      form.kindTouched = true
       pickedFromChip = false
     }
   }
@@ -283,13 +299,33 @@ fun QuickNoteContent(
 
   PersonExpressiveTheme(selected?.color) {
     val palette = rememberPersonPalette(selected?.color)
+    val title: @Composable (Modifier) -> Unit = { modifier ->
+      WideTitle(
+        text = stringResource(R.string.quick_note),
+        modifier = modifier,
+        color = Expressive.colors.ink,
+        maxSize = if (shortWindow) 24.sp else 38.sp,
+        minSize = if (shortWindow) 18.sp else 28.sp,
+        maxLines = if (shortWindow) 1 else 2,
+      )
+    }
+    val saveRow: @Composable (Modifier) -> Unit = { modifier ->
+      EntrySaveRow(
+        state = form,
+        canSave = form.canSave && selected != null,
+        saveDescription = stringResource(R.string.save),
+        onSave = { if (selected != null) onSave(selected, channel) },
+        modifier = modifier,
+      )
+    }
     Scaffold(
       containerColor = palette.detailBackground,
       contentWindowInsets = WindowInsets.navigationBars,
-      topBar = {
+      topBar = topBar@{
+        if (shortWindow && typing) return@topBar
         Column {
           TopAppBar(
-            title = {},
+            title = { if (shortWindow) title(Modifier.padding(start = 8.dp)) },
             navigationIcon = {
               FilledIconButton(
                 onClick = onClose,
@@ -305,14 +341,7 @@ fun QuickNoteContent(
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
           )
-          WideTitle(
-            text = stringResource(R.string.quick_note),
-            modifier = Modifier.padding(horizontal = 20.dp),
-            color = Expressive.colors.ink,
-            maxSize = 38.sp,
-            minSize = 28.sp,
-            maxLines = 2,
-          )
+          if (!shortWindow) title(Modifier.padding(horizontal = 20.dp))
         }
       },
     ) { padding ->
@@ -354,14 +383,9 @@ fun QuickNoteContent(
               )
             },
           )
+          if (shortWindow) saveRow(Modifier.padding(top = 16.dp, bottom = 4.dp))
         }
-        EntrySaveRow(
-          state = form,
-          canSave = form.canSave && selected != null,
-          saveDescription = stringResource(R.string.save),
-          onSave = { if (selected != null) onSave(selected, channel) },
-          modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        )
+        if (!shortWindow) saveRow(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
       }
     }
     if (showSheet) {

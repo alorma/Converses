@@ -23,6 +23,14 @@ class ScreenWidthTest {
   }
 
   @Test
+  fun `a window is short below 480 dp`() {
+    assertEquals(true, isShortHeight(0))
+    assertEquals(true, isShortHeight(411))
+    assertEquals(false, isShortHeight(480))
+    assertEquals(false, isShortHeight(900))
+  }
+
+  @Test
   fun `the phone shows the floating bar only on tabs`() {
     val width = ScreenWidth.Compact
     assertEquals(ShellNavigation.FloatingBar, shell(width, PeopleRoute))

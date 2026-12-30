@@ -37,6 +37,7 @@ import com.alorma.contactnotes.designsystem.theme.SheetTitleStyle
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.shared.initialsOf
+import com.alorma.contactnotes.ui.navigation.currentWindowIsShort
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +71,7 @@ fun NewEntrySheet(
       onOpenPro = onOpenPro,
       onDismiss = onDismiss,
       onSave = { onSave(form.kind, channel, form.text.trim(), form.occurredAt) },
+      shortWindow = currentWindowIsShort(),
     )
   }
 }
@@ -86,7 +88,18 @@ fun NewEntrySheetContent(
   focusText: Boolean = false,
   customChannels: CustomChannelsUi = CustomChannelsUi(),
   onOpenPro: () -> Unit = {},
+  /** Finestra baixa: la fila de «Desa» es desplaça amb el formulari en lloc de quedar fixa a baix. */
+  shortWindow: Boolean = false,
 ) {
+  val saveRow: @Composable (Modifier) -> Unit = { modifier ->
+    EntrySaveRow(
+      state = form,
+      canSave = form.canSave,
+      saveDescription = stringResource(if (isNew) R.string.save_to_timeline else R.string.save_changes),
+      onSave = onSave,
+      modifier = modifier,
+    )
+  }
   Column(
     modifier =
       Modifier
@@ -125,14 +138,9 @@ fun NewEntrySheetContent(
         onOpenPro = onOpenPro,
         focusText = focusText,
       )
+      if (shortWindow) saveRow(Modifier.padding(bottom = 12.dp))
     }
     // La fila de baix queda fixa, fora del que es desplaça, perquè el teclat no la tapi
-    EntrySaveRow(
-      state = form,
-      canSave = form.canSave,
-      saveDescription = stringResource(if (isNew) R.string.save_to_timeline else R.string.save_changes),
-      onSave = onSave,
-      modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-    )
+    if (!shortWindow) saveRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp))
   }
 }

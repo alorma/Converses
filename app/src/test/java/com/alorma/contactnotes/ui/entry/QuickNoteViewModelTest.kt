@@ -45,6 +45,19 @@ class QuickNoteViewModelTest {
     }
 
   @Test
+  fun tappingSaveTwiceSavesOnce() =
+    runTest {
+      val marta = db.addPerson("Marta")
+      val vm = viewModel()
+      var closed = 0
+
+      repeat(2) { vm.save(marta.id, EntryKind.SAID, EntryChannel(ChannelType.CHAT), "hello", null) { closed++ } }
+
+      assertEquals(1, closed)
+      assertEquals(1, tracker.recordedActions().size)
+    }
+
+  @Test
   fun startsWithoutAPersonSelected() =
     runTest {
       db.addPerson("Marta")
