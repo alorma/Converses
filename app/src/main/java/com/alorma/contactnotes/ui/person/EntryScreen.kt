@@ -266,6 +266,7 @@ fun EntryScreen(
   val backDescription = stringResource(R.string.entry_back_to_person, person.name)
   Scaffold(
     containerColor = palette.detailBackground,
+    contentColor = MaterialTheme.colorScheme.onSurface,
     topBar = {
       TopAppBar(
         title = {

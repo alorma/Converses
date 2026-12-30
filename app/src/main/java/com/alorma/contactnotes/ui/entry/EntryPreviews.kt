@@ -17,7 +17,6 @@ import com.alorma.contactnotes.data.db.color
 import com.alorma.contactnotes.designsystem.expressive.PersonExpressiveTheme
 import com.alorma.contactnotes.designsystem.expressive.rememberPersonPalette
 import com.alorma.contactnotes.designsystem.preview.ConversesPreviewTheme
-import com.alorma.contactnotes.designsystem.theme.PersonTheme
 import com.alorma.contactnotes.shared.ChannelType
 import com.alorma.contactnotes.shared.EntryKind
 import com.alorma.contactnotes.ui.preview.PreviewData
@@ -143,8 +142,11 @@ internal fun QuickNoteSharedNoPeoplePreview() {
 @Composable
 internal fun EditEntrySheetPreview() {
   ConversesPreviewTheme {
-    PersonTheme(PreviewData.marta.color) {
-      Surface(color = MaterialTheme.colorScheme.surface) {
+    PersonExpressiveTheme(PreviewData.marta.color) {
+      Surface(
+        color = rememberPersonPalette(PreviewData.marta.color).detailBackground,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+      ) {
         NewEntrySheetContent(
           person = PreviewData.marta,
           form =
@@ -167,8 +169,11 @@ internal fun EditEntrySheetPreview() {
 @Composable
 internal fun NewEntrySheetPreview() {
   ConversesPreviewTheme {
-    PersonTheme(PreviewData.marta.color) {
-      Surface(color = MaterialTheme.colorScheme.surface) {
+    PersonExpressiveTheme(PreviewData.marta.color) {
+      Surface(
+        color = rememberPersonPalette(PreviewData.marta.color).detailBackground,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+      ) {
         NewEntrySheetContent(
           person = PreviewData.marta,
           form =

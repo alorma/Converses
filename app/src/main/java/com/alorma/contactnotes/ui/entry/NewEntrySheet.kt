@@ -60,6 +60,7 @@ fun NewEntrySheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = rememberPersonPalette(person.color).detailBackground,
+    contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
     NewEntrySheetContent(
       person = person,

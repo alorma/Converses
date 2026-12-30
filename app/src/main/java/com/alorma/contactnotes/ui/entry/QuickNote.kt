@@ -320,6 +320,7 @@ fun QuickNoteContent(
     }
     Scaffold(
       containerColor = palette.detailBackground,
+      contentColor = MaterialTheme.colorScheme.onSurface,
       contentWindowInsets = WindowInsets.navigationBars,
       topBar = topBar@{
         if (shortWindow && typing) return@topBar

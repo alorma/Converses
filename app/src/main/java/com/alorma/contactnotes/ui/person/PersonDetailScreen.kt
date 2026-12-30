@@ -349,6 +349,7 @@ fun PersonDetailScreen(
     val twoColumns = inPane && maxWidth >= TwoColumnsMinWidth
     Scaffold(
       containerColor = palette.detailBackground,
+      contentColor = MaterialTheme.colorScheme.onSurface,
       contentWindowInsets = WindowInsets.navigationBars,
       topBar = {
         TopAppBar(
