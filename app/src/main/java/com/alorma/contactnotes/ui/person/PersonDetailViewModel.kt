@@ -142,7 +142,8 @@ class PersonDetailViewModel(
           channelType = channel.group,
           customChannelId = channel.customChannelId,
           text = text,
-          occurredAt = occurredAt ?: entry.occurredAt,
+          // `null` és «Ara», triat per l'usuari: sense tocar «Quan», el formulari porta la data desada
+          occurredAt = occurredAt ?: System.currentTimeMillis(),
         ),
       )
     }

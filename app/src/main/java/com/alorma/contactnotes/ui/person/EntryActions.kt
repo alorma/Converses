@@ -2,10 +2,11 @@ package com.alorma.contactnotes.ui.person
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,8 +36,8 @@ fun MoveEntryDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.move_entry_title)) },
     text = {
-      Column {
-        people.forEach { person ->
+      LazyColumn {
+        items(people, key = { it.id }) { person ->
           Row(
             modifier = Modifier.fillMaxWidth().clickable { onSelect(person) }.padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
